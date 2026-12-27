@@ -101,6 +101,8 @@ export function LiveMapScene({ tier }: LiveMapSceneProps) {
 
   const themeModeRef = useRef(theme.mode);
   themeModeRef.current = theme.mode;
+  /** The theme the map's current style was requested for. */
+  const styleModeRef = useRef(theme.mode);
 
   /** (Re)install marketing sources/layers — runs on initial style load and every theme swap. */
   const installLayers = useCallback((map: MapboxMap, mode: 'dark' | 'light', t: 'T1' | 'T2') => {
@@ -320,6 +322,7 @@ export function LiveMapScene({ tier }: LiveMapSceneProps) {
       mapboxgl.accessToken = env.mapboxToken as string;
 
       const cam = CAMERA[tier];
+      styleModeRef.current = themeModeRef.current;
       const map = new mapboxgl.Map({
         container: containerRef.current,
         style: getHeroMapStyle(themeModeRef.current),
@@ -476,7 +479,12 @@ export function LiveMapScene({ tier }: LiveMapSceneProps) {
   // Theme swap: restyle; the persistent 'style.load' handler reinstalls the marketing layers.
   useEffect(() => {
     const map = mapRef.current;
-    if (map && map.isStyleLoaded()) map.setStyle(getHeroMapStyle(theme.mode));
+    if (!map || styleModeRef.current === theme.mode) return;
+    // Don't wait for `isStyleLoaded()`: it is false whenever any tile or source is updating, which on
+    // this animated map is nearly always, and a skipped swap left a dark map on a light page.
+    // `diff: false` replaces the style outright, which is safe while the old one is still loading.
+    styleModeRef.current = theme.mode;
+    map.setStyle(getHeroMapStyle(theme.mode), { diff: false } as Parameters<MapboxMap['setStyle']>[1]);
   }, [theme.mode]);
 
   const closePreview = useCallback(() => {
