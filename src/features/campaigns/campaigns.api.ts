@@ -53,6 +53,8 @@ export interface PublicCampaign {
   milestones: CampaignMilestone[];
   disclaimer: string;
   captchaRequired: boolean;
+  /** Whether a copy of the pass can really be emailed or texted. Absent on an older backend. */
+  canSendPass?: boolean;
 }
 
 export interface CampaignStats {
@@ -154,7 +156,7 @@ export interface PublicPass {
   disclaimer: string;
 }
 
-export interface AdminCampaign extends Omit<PublicCampaign, 'captchaRequired'> {
+export interface AdminCampaign extends Omit<PublicCampaign, 'captchaRequired' | 'canSendPass'> {
   id: string;
 }
 
@@ -296,7 +298,11 @@ export function useRedeem(eventId: string, truckId: string) {
         truckId,
         ...input,
       }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.tally(eventId, truckId) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.tally(eventId, truckId) });
+      // The event's "left" figure is shared with every other truck on it.
+      void qc.invalidateQueries({ queryKey: keys.mine(ICE_CREAM_CAMPAIGN_SLUG) });
+    },
   });
 }
 
@@ -304,7 +310,11 @@ export function useVoidRedemption(eventId: string, truckId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (redemptionId: string) => api.post<Redemption>(endpoints.campaigns.voidRedemption(redemptionId)),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.tally(eventId, truckId) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.tally(eventId, truckId) });
+      // The event's "left" figure is shared with every other truck on it.
+      void qc.invalidateQueries({ queryKey: keys.mine(ICE_CREAM_CAMPAIGN_SLUG) });
+    },
   });
 }
 

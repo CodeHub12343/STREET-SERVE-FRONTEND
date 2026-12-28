@@ -10,7 +10,7 @@
  *     StreetServes runs one pilot area.
  *   • Customer contributions are never described as tax-deductible.
  *   • No promise that participation is safe, free of cost or legally cleared — the page says what
- *     the program is designed to require, and that it launches only after legal review.
+ *     the program is designed to require, and that it is not open.
  */
 export const youthContent = {
   eyebrow: 'Proposed program · Not yet open',
@@ -20,7 +20,7 @@ export const youthContent = {
   intro:
     'We’re developing a program where young people, with the permission and supervision of a parent or legal guardian, could raise money by selling approved merchandise on consignment — without buying inventory up front.',
   notOpen:
-    'This program is not open yet. It will launch only after an attorney has reviewed the consignment agreements, youth-participation rules and fundraising structure. Nobody can enrol a young person today. If you’re an adult who’d like to hear when it opens — a parent or guardian, a supplier, a sponsor or a school or organisation — join an interest list below.',
+    'This program is not open yet. Its legal review is done, and the guardian accounts, approvals and payment controls it needs are still being built. Nobody can enrol a young person today. If you’re an adult who’d like to hear when it opens — a parent or guardian, a supplier, a sponsor or a school or organisation — join an interest list below.',
   howTitle: 'How it would work',
   how: [
     'A parent or guardian creates the account and applies on the young person’s behalf.',

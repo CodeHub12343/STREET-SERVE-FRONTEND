@@ -12,8 +12,8 @@
  * The tally shown is this truck's own standing count from the server, not a local counter, so it
  * cannot drift from what the dashboard shows.
  */
-import { useState } from 'react';
-import styled from 'styled-components';
+import { useState, type CSSProperties } from 'react';
+import styled, { keyframes } from 'styled-components';
 import { Minus, Plus, QrCode, Undo2, X } from 'lucide-react';
 import { QRScanner } from '@/components/media/QRScanner';
 import { Banner } from '@/components/feedback/Banner';
@@ -27,6 +27,8 @@ import {
   useVoidRedemption,
   type MyCampaignEvent,
 } from '../campaigns.api';
+import { display } from '@/features/marketing/landing/kit/type';
+import { paint } from '@/features/marketing/landing/palette';
 import { formatEventWindow } from '../format';
 
 const UNDO_WINDOW_MS = 5 * 60_000;
@@ -49,6 +51,8 @@ export function TruckEventTool({
   const undo = useVoidRedemption(event.id, truckId);
   const [mode, setMode] = useState<'tap' | 'scan' | 'type'>('tap');
   const [typed, setTyped] = useState('');
+  /** Bumped on every accepted tap; restarts the ripple. */
+  const [counted, setCounted] = useState(0);
   const [group, setGroup] = useState(1);
   const [failed, setFailed] = useState<Pending | null>(null);
   const [message, setMessage] = useState<{ tone: 'success' | 'danger' | 'warning'; text: string } | null>(null);
@@ -59,10 +63,13 @@ export function TruckEventTool({
       const r = await redeem.mutateAsync(p);
       setFailed(null);
       setGroup(1);
+      setCounted((n) => n + 1);
+      // A buzz confirms the tap to someone looking at the queue, not the phone.
+      navigator.vibrate?.(r.replayed ? [20, 60, 20] : 35);
       setMessage({
         tone: 'success',
         text: r.replayed
-          ? 'Already counted — that tap went through the first time.'
+          ? 'Already counted. That tap went through the first time.'
           : r.redemption.withPass
             ? 'Pass accepted. Enjoy!'
             : `Counted ${r.redemption.quantity} free ice cream${r.redemption.quantity > 1 ? 's' : ''}.`,
@@ -82,7 +89,7 @@ export function TruckEventTool({
         });
       } else {
         setFailed(p);
-        setMessage({ tone: 'warning', text: 'Not sent — check your connection and tap Retry. It will only count once.' });
+        setMessage({ tone: 'warning', text: 'Not sent. Check your connection and tap Retry. It will only count once.' });
       }
     }
   }
@@ -107,17 +114,19 @@ export function TruckEventTool({
       </Head>
 
       <Tally>
-        <div>
+        <p>
           <Big className="tnum" data-testid="truck-tally">
-            {tally.data ? tally.data.truckTotal.toLocaleString('en-US') : '—'}
+            {tally.data ? tally.data.truckTotal.toLocaleString('en-US') : '–'}
           </Big>
-          <small>given by your truck</small>
-        </div>
+          given by your truck
+        </p>
         {remaining != null ? (
-          <div>
-            <Big className="tnum">{remaining.toLocaleString('en-US')}</Big>
-            <small>left at this event (at open)</small>
-          </div>
+          <p>
+            <Big className="tnum" data-testid="event-left">
+              {remaining.toLocaleString('en-US')}
+            </Big>
+            left at this event
+          </p>
         ) : null}
       </Tally>
 
@@ -168,22 +177,25 @@ export function TruckEventTool({
         </TypeRow>
       ) : (
         <>
-          <PlusOne
-            type="button"
-            disabled={!live || redeem.isPending}
-            onClick={() => void send({ tapId: newTapId(), ...(group > 1 ? { quantity: group } : {}) })}
-            data-testid="plus-one"
-          >
-            <Plus size={36} aria-hidden />
-            {group > 1 ? `+${group} walk-ups` : '+1 walk-up'}
-          </PlusOne>
-          <Group aria-label="Group size">
-            <Button variant="secondary" size="compact" aria-label="Fewer" disabled={group <= 1} onClick={() => setGroup((g) => g - 1)}>
-              <Minus size={16} aria-hidden />
+          <Dial style={{ '--left': event.capacity && remaining != null ? remaining / event.capacity : 1 } as CSSProperties}>
+            {counted ? <Ripple key={counted} aria-hidden /> : null}
+            <PlusOne
+              type="button"
+              disabled={!live || redeem.isPending}
+              onClick={() => void send({ tapId: newTapId(), ...(group > 1 ? { quantity: group } : {}) })}
+              data-testid="plus-one"
+            >
+              <b>+{group}</b>
+              {group > 1 ? 'walk-ups' : 'walk-up'}
+            </PlusOne>
+          </Dial>
+          <Group role="group" aria-label="Group size">
+            <Button variant="secondary" aria-label="Fewer" disabled={group <= 1} onClick={() => setGroup((g) => g - 1)}>
+              <Minus size={20} aria-hidden />
             </Button>
             <span className="tnum">Group of {group}</span>
-            <Button variant="secondary" size="compact" aria-label="More" disabled={group >= 10} onClick={() => setGroup((g) => g + 1)}>
-              <Plus size={16} aria-hidden />
+            <Button variant="secondary" aria-label="More" disabled={group >= 10} onClick={() => setGroup((g) => g + 1)}>
+              <Plus size={20} aria-hidden />
             </Button>
           </Group>
           <Row>
@@ -220,72 +232,140 @@ export function TruckEventTool({
 
 const Wrap = styled.section`
   display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
-  padding: ${({ theme }) => theme.space[4]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 2px solid ${({ theme }) => theme.color.accentPrimary};
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  max-width: 520px;
+  margin: 0 auto;
 `;
 
 const Head = styled.div`
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: 8px;
   h2 {
-    font-size: 18px;
+    ${display}
+    font-size: 28px;
+    overflow-wrap: anywhere;
   }
 `;
 
 const Sub = styled.p`
-  font-size: 13px;
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.4;
   color: ${({ theme }) => theme.color.textSecondary};
 `;
 
 const Tally = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: ${({ theme }) => theme.space[2]}px;
-  > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  p {
     display: grid;
-    padding: ${({ theme }) => theme.space[3]}px;
-    border-radius: ${({ theme }) => theme.radius.card}px;
-    background: ${({ theme }) => theme.color.surfaceRaised2};
-  }
-  small {
-    font-size: 12px;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 600;
     color: ${({ theme }) => theme.color.textSecondary};
+  }
+  p:nth-child(2) {
+    text-align: right;
   }
 `;
 
 const Big = styled.span`
-  font-family: ${({ theme }) => theme.typography.fontDisplay};
-  font-size: 34px;
-  font-weight: 800;
+  ${display}
+  font-size: clamp(56px, 18vw, 80px);
+  line-height: 0.85;
+  color: ${({ theme }) => theme.color.textPrimary};
+`;
+
+/** The button sits in a ring that empties as the event's supply is given out. */
+const Dial = styled.div`
+  position: relative;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: min(76vw, 320px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(
+    ${({ theme }) => theme.color.accentPrimary} calc(var(--left) * 360deg),
+    ${({ theme }) => theme.color.surfaceRaised2} 0
+  );
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 12px;
+    border-radius: 50%;
+    background: ${({ theme }) => theme.color.surfaceBase};
+  }
+`;
+
+const countRipple = keyframes`
+  from {
+    opacity: 0.8;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+`;
+
+const Ripple = styled.span`
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 8px solid ${({ theme }) => theme.color.accentPrimary};
+  opacity: 0;
+  pointer-events: none;
+  animation: ${countRipple} 620ms ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
 const PlusOne = styled.button`
+  position: relative;
   display: grid;
-  justify-items: center;
-  gap: 4px;
-  min-height: 140px;
-  border: 0;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.accentPrimary};
-  color: #fff;
-  font-size: 24px;
-  font-weight: 800;
   align-content: center;
+  justify-items: center;
+  gap: 8px;
+  width: calc(100% - 44px);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: ${paint.brick};
+  color: ${paint.white};
+  font-size: 22px;
+  font-weight: 750;
   cursor: pointer;
   touch-action: manipulation;
-  svg {
-    flex: none;
-  }
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+  box-shadow:
+    0 10px 0 #7f2806,
+    0 30px 40px -18px rgba(70, 18, 8, 0.7);
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out;
+  b {
+    ${display}
+    font-size: clamp(84px, 27vw, 116px);
+    line-height: 0.8;
   }
   &:active:not(:disabled) {
-    transform: scale(0.98);
+    transform: translateY(8px);
+    box-shadow:
+      0 2px 0 #7f2806,
+      0 14px 20px -12px rgba(70, 18, 8, 0.7);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    filter: saturate(0.4) opacity(0.65);
+  }
+  &:focus-visible {
+    outline: 4px solid ${({ theme }) => theme.color.textPrimary};
+    outline-offset: 4px;
   }
 `;
 
@@ -294,8 +374,9 @@ const Group = styled.div`
   align-items: center;
   justify-content: center;
   gap: ${({ theme }) => theme.space[3]}px;
-  font-size: 15px;
-  font-weight: 600;
+  margin-top: 14px;
+  font-size: 18px;
+  font-weight: 700;
 `;
 
 const Row = styled.div`

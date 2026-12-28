@@ -20,6 +20,7 @@
  */
 import { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import styled from 'styled-components';
 import { ChevronRight, Radio, Rocket, Store, UserPlus, X } from 'lucide-react';
@@ -34,12 +35,15 @@ interface MembershipRow {
   brandLogoUrl: string | null;
   role: 'owner' | 'manager' | 'operator';
   isOwner: boolean;
+  /** Every truck in the brand; `operators` is only the ones this person drives. */
+  truckCount?: number;
   operators?: { operatorId: string; businessId: string; displayName: string }[];
 }
 
 const DISMISS_KEY = 'ss-franchise-nudge-dismissed-v1';
 
 export function BrandContextBanner() {
+  const pathname = usePathname();
   const [dismissed, setDismissed] = useState(false);
 
   /** sessionStorage read is only safe after mount; SSR has no window. */
@@ -67,13 +71,15 @@ export function BrandContextBanner() {
     return { kind: 'none' as const, brand: null };
   }, [memberships.data]);
 
+  // The page this banner advertises already says all of it.
+  if (pathname === '/vendor/franchise' && picture.kind !== 'operator') return null;
   // Nothing to show while loading — the banner is secondary chrome, not the main content.
   if (memberships.isLoading) return null;
 
   // ─── Owner state ─────────────────────────────────────────────────────────────
   if (picture.kind === 'owner' && picture.brand) {
     const b = picture.brand;
-    const truckCount = b.operators?.length ?? 0;
+    const truckCount = b.truckCount ?? 0;
     return (
       <Bar $tone="owner">
         <BarMain>
@@ -84,7 +90,7 @@ export function BrandContextBanner() {
             <strong>Managing {b.brandName}</strong>
             <small>
               {truckCount === 0
-                ? 'No trucks seated yet — invite your first partner to get going.'
+                ? 'No trucks yet. Invite your first driver.'
                 : `${truckCount} truck${truckCount === 1 ? '' : 's'} active.`}
             </small>
           </BarText>

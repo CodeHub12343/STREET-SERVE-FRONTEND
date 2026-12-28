@@ -20,6 +20,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "e2e:app": "node e2e/support/app.mjs",
+    "e2e:journeys": "playwright test -c playwright.journeys.config.ts",
     "e2e:ui": "playwright test --ui",
     "e2e:install": "playwright install chromium webkit",
     "budgets": "node scripts/check-bundle-budgets.mjs",

@@ -11,10 +11,15 @@ import { HandCoins, Link2 } from 'lucide-react';
 import { Banner } from '@/components/feedback/Banner';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { Skeleton } from '@/components/feedback/Skeleton';
+import { TabPage } from '@/components/layout/TabPage';
 import { Button } from '@/components/primitives/Button';
 import { Modal } from '@/components/primitives/Modal';
 import { AppApiError } from '@/lib/api/errors';
 import { useConnectPayouts } from '@/features/consignment/hooks/useConsignment';
+import { useTravel } from '@/features/marketing/landing/kit/page';
+import { display } from '@/features/marketing/landing/kit/type';
+import { paint } from '@/features/marketing/landing/palette';
+import { Big, BigButton, bleed, Mid, NavyBand, Page, Paper, Sheet, Small, Stack, Text } from '@/features/transport/components/parts';
 import { formatCents } from '@/lib/money';
 import {
   ACTION_LABEL,
@@ -34,8 +39,9 @@ import {
   type MySharing,
 } from '../sharing.api';
 import { ShareSheet } from './ShareSheet';
+import { Funnel, TYPE_PAINT, Voucher } from './Voucher';
 
-function formatEnds(iso: string): string {
+function formatDay(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
@@ -43,65 +49,122 @@ export function EarnBySharing() {
   const feed = usePromotionFeed();
   const mine = useMySharing();
   const [joining, setJoining] = useState<FeedPromotion | null>(null);
+  const totals = mine.data?.totals;
 
   return (
-    <Page>
-      <header>
-        <h1>{sharingCopy.feedTitle}</h1>
-        <Intro>{sharingCopy.feedIntro}</Intro>
-      </header>
+    <TabPage title={sharingCopy.feedTitle}>
+      <Page>
+        <Hero>
+          <Fan promotions={feed.data ?? []} />
+          {totals && totals.paidCents > 0 ? (
+            <div>
+              <Text as="span">Paid to you</Text>
+              <Big className="tnum">{formatCents(totals.paidCents)}</Big>
+            </div>
+          ) : (
+            <Big>{sharingCopy.feedHeadline}</Big>
+          )}
+          <Text>{sharingCopy.feedIntro}</Text>
+        </Hero>
 
-      <Steps aria-label="How it works">
+        {totals && totals.heldCents > 0 ? <HeldBanner /> : null}
+
+        <Feed aria-labelledby="feed-h">
+          <Mid id="feed-h">Promotions paying now</Mid>
+          {feed.isLoading ? (
+            <Skeleton $h="320px" $radius={26} />
+          ) : feed.isError ? (
+            <Banner tone="danger" action={<Button size="compact" onClick={() => void feed.refetch()}>Retry</Button>}>
+              Promotions couldn’t load.
+            </Banner>
+          ) : !feed.data?.length ? (
+            <EmptyState icon={<HandCoins size={28} />} title="Nothing to share yet" description={sharingCopy.feedEmpty} />
+          ) : (
+            feed.data.map((p) => (
+              <article key={p.id}>
+                <Voucher
+                  type={p.type}
+                  amountCents={p.rewardPerConversionCents}
+                  lead={`${PROMOTION_TYPE_LABEL[p.type]} at ${p.businessName}`}
+                  terms={`when someone new ${ACTION_LABEL[p.qualifyingAction]}`}
+                >
+                  {p.media[0]?.kind === 'image' ? <Cover src={p.media[0].url} alt="" loading="lazy" /> : null}
+                  <h3>{p.title}</h3>
+                  {p.description ? <Text>{p.description}</Text> : null}
+                  <Small>
+                    Up to {p.maxRewardsPerSharer} reward{p.maxRewardsPerSharer === 1 ? '' : 's'} per person, until{' '}
+                    {formatDay(p.endsAt)}
+                  </Small>
+                  <BigButton type="button" onClick={() => setJoining(p)}>
+                    {p.joined ? 'Share again' : 'Get my link'}
+                  </BigButton>
+                </Voucher>
+              </article>
+            ))
+          )}
+        </Feed>
+
+        <HowItWorks />
+
+        <Stack as="section" $gap={16} aria-labelledby="mine-h">
+          <Mid id="mine-h">Your sharing</Mid>
+          {mine.isLoading ? (
+            <Skeleton $h="120px" $radius={24} />
+          ) : mine.isError ? (
+            <Banner tone="danger" action={<Button size="compact" onClick={() => void mine.refetch()}>Retry</Button>}>
+              Your links and rewards couldn’t load.
+            </Banner>
+          ) : mine.data ? (
+            <MyTimeline data={mine.data} />
+          ) : null}
+        </Stack>
+
+        {joining ? <JoinModal promotion={joining} onClose={() => setJoining(null)} /> : null}
+      </Page>
+    </TabPage>
+  );
+}
+
+/** Up to three live rewards, fanned like the vouchers they are. Nothing is drawn when none are live. */
+function Fan({ promotions }: { promotions: FeedPromotion[] }) {
+  const ref = useTravel<HTMLDivElement>('--open', 0.5);
+  const top = promotions.slice(0, 3);
+  if (!top.length) return null;
+  return (
+    <FanBox ref={ref} aria-hidden>
+      {top.map((p, i) => (
+        <span
+          key={p.id}
+          style={
+            {
+              '--at': i - (top.length - 1) / 2,
+              background: TYPE_PAINT[p.type].bg,
+              color: TYPE_PAINT[p.type].ink,
+              boxShadow: p.type === 'announcement' ? `inset 0 0 0 2px ${paint.mist}` : undefined,
+            } as React.CSSProperties
+          }
+        >
+          {formatCents(p.rewardPerConversionCents)}
+        </span>
+      ))}
+    </FanBox>
+  );
+}
+
+function HowItWorks() {
+  const ref = useTravel<HTMLOListElement>('--drawn', 0.75);
+  return (
+    <Stack as="section" $gap={18} aria-labelledby="how-h">
+      <Mid id="how-h">From your link to your account</Mid>
+      <Route ref={ref}>
         {sharingCopy.howItWorks.map((s, i) => (
           <li key={s}>
-            <Num aria-hidden>{i + 1}</Num>
-            {s}
+            <b aria-hidden>{i + 1}</b>
+            <span>{s}</span>
           </li>
         ))}
-      </Steps>
-
-      <section aria-labelledby="feed-h">
-        <H2 id="feed-h">Promotions paying now</H2>
-        {feed.isLoading ? (
-          <Skeleton $h="160px" $radius={16} />
-        ) : feed.isError ? (
-          <Banner tone="danger" action={<Button size="compact" onClick={() => void feed.refetch()}>Retry</Button>}>
-            Promotions couldn’t load.
-          </Banner>
-        ) : !feed.data?.length ? (
-          <EmptyState icon={<HandCoins size={28} />} title="Nothing to share yet" description={sharingCopy.feedEmpty} />
-        ) : (
-          <Cards>
-            {feed.data.map((p) => (
-              <Card key={p.id}>
-                {p.media[0]?.kind === 'image' ? <Cover src={p.media[0].url} alt="" loading="lazy" /> : null}
-                <Kicker>
-                  {PROMOTION_TYPE_LABEL[p.type]} · {p.businessName}
-                </Kicker>
-                <h3>{p.title}</h3>
-                {p.description ? <Desc>{p.description}</Desc> : null}
-                <Reward>
-                  Earn <strong>{formatCents(p.rewardPerConversionCents)}</strong> when someone new{' '}
-                  {ACTION_LABEL[p.qualifyingAction]}.
-                </Reward>
-                <Meta>
-                  Up to {p.maxRewardsPerSharer} reward{p.maxRewardsPerSharer === 1 ? '' : 's'} per person · ends{' '}
-                  {formatEnds(p.endsAt)}
-                </Meta>
-                <Button onClick={() => setJoining(p)}>{p.joined ? 'Share again' : 'Get my link'}</Button>
-              </Card>
-            ))}
-          </Cards>
-        )}
-      </section>
-
-      <section aria-labelledby="mine-h">
-        <H2 id="mine-h">Your sharing</H2>
-        {mine.isLoading ? <Skeleton $h="120px" $radius={16} /> : mine.data ? <MyTimeline data={mine.data} /> : null}
-      </section>
-
-      {joining ? <JoinModal promotion={joining} onClose={() => setJoining(null)} /> : null}
-    </Page>
+      </Route>
+    </Stack>
   );
 }
 
@@ -138,7 +201,7 @@ function JoinModal({ promotion, onClose }: { promotion: FeedPromotion; onClose: 
             You’ll earn {formatCents(promotion.rewardPerConversionCents)} each time someone new to StreetServes opens your
             link and {ACTION_LABEL[promotion.qualifyingAction]} within 24 hours.
           </p>
-          <Why>{sharingCopy.disclosureWhy}</Why>
+          <Small>{sharingCopy.disclosureWhy}</Small>
           <Check>
             <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} />
             {sharingCopy.adultLabel}
@@ -148,9 +211,9 @@ function JoinModal({ promotion, onClose }: { promotion: FeedPromotion; onClose: 
             {sharingCopy.disclosureLabel}
           </Check>
           {error ? <ErrorText role="alert">{error}</ErrorText> : null}
-          <Button type="submit" disabled={!adult || !disclose || join.isPending}>
+          <BigButton type="submit" disabled={!adult || !disclose || join.isPending}>
             {join.isPending ? 'Getting your link…' : 'Get my link'}
-          </Button>
+          </BigButton>
         </JoinForm>
       )}
     </Modal>
@@ -175,282 +238,262 @@ function HeldBanner() {
 
 function MyTimeline({ data }: { data: MySharing }) {
   if (!data.links.length) {
-    return <Muted>When you join a promotion, each link’s progress shows here.</Muted>;
+    return <Text>When you join a promotion, each link’s progress shows here.</Text>;
   }
+  const { paidCents, heldCents, pendingCents } = data.totals;
   return (
     <>
-      <Totals>
-        <div>
-          <span>Paid to you</span>
-          <strong>{formatCents(data.totals.paidCents)}</strong>
-        </div>
-        <div>
-          <span>Approved, awaiting payout</span>
-          <strong>{formatCents(data.totals.heldCents)}</strong>
-        </div>
-        <div>
-          <span>Under review</span>
-          <strong>{formatCents(data.totals.pendingCents)}</strong>
-        </div>
-      </Totals>
-      {data.totals.heldCents > 0 ? <HeldBanner /> : null}
+      {heldCents + pendingCents > 0 ? (
+        <Waiting>
+          {heldCents > 0 ? (
+            <div>
+              <strong className="tnum">{formatCents(heldCents)}</strong>
+              <span>approved, awaiting payout</span>
+            </div>
+          ) : null}
+          {pendingCents > 0 ? (
+            <div>
+              <strong className="tnum">{formatCents(pendingCents)}</strong>
+              <span>under review</span>
+            </div>
+          ) : null}
+        </Waiting>
+      ) : null}
 
-      <List>
-        {data.links.map((l) => (
-          <LinkCard key={l.code}>
-            <Kicker>{l.businessName}</Kicker>
-            <h3>{l.campaignTitle}</h3>
-            <Url>
-              <Link2 size={14} aria-hidden /> {l.url}
-            </Url>
-            <Stages>
-              <Stage title={STAGE_HELP.intent}>
-                <span>{STAGE_LABELS.intent}</span>
-                <strong>{l.sharedUnverified}</strong>
-              </Stage>
-              <Stage title={STAGE_HELP.click}>
-                <span>{STAGE_LABELS.click}</span>
-                <strong>{l.linkClicked}</strong>
-              </Stage>
-              <Stage title={STAGE_HELP.qualified}>
-                <span>{STAGE_LABELS.qualified}</span>
-                <strong>{l.qualified}</strong>
-              </Stage>
-              <Stage title={STAGE_HELP.rejected}>
-                <span>{STAGE_LABELS.rejected}</span>
-                <strong>{l.rejected.length}</strong>
-              </Stage>
-            </Stages>
-            {l.rejected.length ? (
-              <Reasons>
+      {data.links.map((l) => (
+        <Sheet as="article" key={l.code}>
+          <div>
+            <Small>{l.businessName}</Small>
+            <LinkTitle>{l.campaignTitle}</LinkTitle>
+          </div>
+          <Url>
+            <Link2 size={16} aria-hidden /> {l.url.replace(/^https?:\/\//, '')}
+          </Url>
+          <Funnel
+            rows={[
+              { label: STAGE_LABELS.intent, value: l.sharedUnverified, help: STAGE_HELP.intent },
+              { label: STAGE_LABELS.click, value: l.linkClicked },
+              { label: STAGE_LABELS.qualified, value: l.qualified },
+            ]}
+          />
+          {l.rejected.length ? (
+            <Rejected>
+              <summary>
+                {STAGE_LABELS.rejected}: {l.rejected.length}
+              </summary>
+              <ul>
                 {l.rejected.map((r, i) => (
                   <li key={`${r.reason}-${i}`}>{r.message ?? 'Didn’t meet a rule.'}</li>
                 ))}
-              </Reasons>
-            ) : null}
-          </LinkCard>
-        ))}
-      </List>
+              </ul>
+            </Rejected>
+          ) : null}
+        </Sheet>
+      ))}
 
       {data.rewards.length ? (
-        <>
-          <H3>Reward history</H3>
-          <List>
+        <Paper>
+          <PaperTitle>Reward history</PaperTitle>
+          <History>
             {data.rewards.map((r) => (
-              <Row key={r.id}>
+              <li key={r.id}>
                 <span>
                   {r.campaignTitle}
-                  <small>{new Date(r.createdAt).toLocaleDateString('en-US')}</small>
+                  <small>
+                    {formatDay(r.createdAt)}. {REWARD_STATUS_LABEL[r.status]}
+                    {r.rejectionReason ? `. ${r.rejectionReason}` : ''}
+                  </small>
                 </span>
-                <span>
-                  <strong>{formatCents(r.amountCents)}</strong>
-                  <small>{REWARD_STATUS_LABEL[r.status]}</small>
-                  {r.rejectionReason ? <small>{r.rejectionReason}</small> : null}
-                </span>
-              </Row>
+                <strong className="tnum">{formatCents(r.amountCents)}</strong>
+              </li>
             ))}
-          </List>
-        </>
+            <li>
+              <span>Paid to you so far</span>
+              <strong className="tnum">{formatCents(paidCents)}</strong>
+            </li>
+          </History>
+        </Paper>
       ) : null}
     </>
   );
 }
 
-const Page = styled.div`
+const Hero = styled(NavyBand)`
+  margin-top: -${({ theme }) => theme.space[4]}px;
+  padding-block: 28px 36px;
+  overflow: clip;
+`;
+const FanBox = styled.div`
+  position: relative;
+  height: 190px;
+  span {
+    position: absolute;
+    left: 50%;
+    top: 18px;
+    display: grid;
+    place-items: center;
+    width: 122px;
+    height: 164px;
+    margin-left: -61px;
+    border-radius: 18px;
+    ${display}
+    font-size: 32px;
+    transform-origin: 50% 130%;
+    transform: rotate(calc(var(--at) * (12deg + var(--open, 0.4) * 14deg)));
+    filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
+  }
+`;
+const Feed = styled.section`
+  ${bleed}
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
-  padding: 20px 16px 32px;
-  h1 {
-    font-size: 26px;
-    line-height: 1.2;
-  }
-  h3 {
-    font-size: 17px;
-    line-height: 1.3;
-  }
-`;
-const Intro = styled.p`
-  margin-top: 8px;
-  color: ${({ theme }) => theme.color.textSecondary};
-  line-height: 1.5;
-`;
-const Steps = styled.ol`
-  list-style: none;
-  display: grid;
-  gap: 8px;
-  li {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    font-size: 15px;
-  }
-`;
-const Num = styled.span`
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: ${({ theme }) => theme.radius.pill};
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  font-weight: 700;
-  background: ${({ theme }) => theme.color.accentPrimary};
-  color: ${({ theme }) => theme.color.accentPrimaryText};
-`;
-const H2 = styled.h2`
-  font-size: 19px;
-  margin-bottom: 12px;
-`;
-const H3 = styled.h3`
-  margin: 18px 0 8px;
-`;
-const Cards = styled.div`
-  display: grid;
-  gap: 12px;
-`;
-const Card = styled.article`
-  display: grid;
-  gap: 8px;
-  padding: 16px;
-  border: 1px solid ${({ theme }) => theme.color.line};
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
+  overflow-x: clip;
 `;
 const Cover = styled.img`
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: 10px;
+  border-radius: 14px;
 `;
-const Kicker = styled.p`
-  font-size: 12px;
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
-const Desc = styled.p`
-  font-size: 14px;
-  line-height: 1.45;
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
-const Reward = styled.p`
-  font-size: 15px;
-  strong {
-    font-size: 18px;
+/** A line that is drawn down the four steps as they are read. */
+const Route = styled.ol`
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 26px;
+  &::before {
+    content: '';
+    position: absolute;
+    left: 26px;
+    top: 26px;
+    bottom: 26px;
+    width: 4px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: ${paint.brick};
+    transform: scaleY(var(--drawn, 1));
+    transform-origin: top;
+  }
+  li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  b {
+    ${display}
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    font-size: 24px;
+    background: ${paint.brick};
+    color: ${paint.white};
   }
 `;
-const Meta = styled.p`
-  font-size: 13px;
-  color: ${({ theme }) => theme.color.textSecondary};
+const Waiting = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 16px;
+  strong {
+    ${display}
+    display: block;
+    font-size: 34px;
+  }
+  span {
+    font-size: 14px;
+    color: ${({ theme }) => theme.color.textSecondary};
+  }
+`;
+const LinkTitle = styled.h3`
+  ${display}
+  font-size: 24px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+`;
+const Url = styled.p`
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  svg {
+    flex: none;
+  }
+`;
+const Rejected = styled.details`
+  font-size: 15px;
+  line-height: 1.45;
+  summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  ul {
+    display: grid;
+    gap: 6px;
+    padding-left: 18px;
+    color: ${({ theme }) => theme.color.textSecondary};
+  }
+`;
+const PaperTitle = styled.h3`
+  ${display}
+  font-size: 22px;
+`;
+const History = styled.ul`
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px;
+    padding: 12px 0;
+    font-size: 16px;
+  }
+  li + li {
+    border-top: 1px dashed #c9c3b2;
+  }
+  small {
+    display: block;
+    font-size: 13px;
+    color: #5b5e68;
+  }
 `;
 const JoinForm = styled.form`
   display: grid;
-  gap: 14px;
+  gap: 16px;
   p {
     line-height: 1.45;
   }
 `;
-const Why = styled.p`
-  font-size: 14px;
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
 const Check = styled.label`
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  font-size: 15px;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  min-height: 44px;
+  font-size: 16px;
   line-height: 1.4;
+  cursor: pointer;
   input {
-    flex: none;
-    width: 20px;
-    height: 20px;
-    margin-top: 1px;
+    width: 26px;
+    height: 26px;
+    accent-color: ${paint.brick};
   }
 `;
 const ErrorText = styled.p`
-  font-size: 13px;
+  font-size: 14px;
   color: ${({ theme }) => theme.color.statusDangerText};
-`;
-const Muted = styled.p`
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
-const Totals = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 8px;
-  margin-bottom: 12px;
-  div {
-    padding: 12px;
-    border-radius: ${({ theme }) => theme.radius.card}px;
-    border: 1px solid ${({ theme }) => theme.color.line};
-    display: grid;
-    gap: 4px;
-  }
-  span {
-    font-size: 12px;
-    color: ${({ theme }) => theme.color.textSecondary};
-  }
-  strong {
-    font-size: 18px;
-  }
-`;
-const List = styled.ul`
-  list-style: none;
-  display: grid;
-  gap: 10px;
-`;
-const LinkCard = styled.li`
-  display: grid;
-  gap: 8px;
-  padding: 14px;
-  border: 1px solid ${({ theme }) => theme.color.line};
-  border-radius: ${({ theme }) => theme.radius.card}px;
-`;
-const Url = styled.p`
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
-const Stages = styled.dl`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 6px;
-`;
-const Stage = styled.div`
-  padding: 8px;
-  border-radius: 10px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  display: grid;
-  gap: 2px;
-  span {
-    font-size: 12px;
-    color: ${({ theme }) => theme.color.textSecondary};
-  }
-  strong {
-    font-size: 17px;
-  }
-`;
-const Reasons = styled.ul`
-  font-size: 13px;
-  color: ${({ theme }) => theme.color.textSecondary};
-  padding-left: 18px;
-`;
-const Row = styled.li`
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid ${({ theme }) => theme.color.line};
-  span {
-    display: grid;
-    gap: 2px;
-  }
-  span:last-child {
-    text-align: right;
-  }
-  small {
-    font-size: 12px;
-    color: ${({ theme }) => theme.color.textSecondary};
-  }
 `;

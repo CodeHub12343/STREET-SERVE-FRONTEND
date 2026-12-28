@@ -8,8 +8,9 @@
  * backdrop, unusable as a wayfinding map. `streets-v12` is a real navigation style with a proper
  * road hierarchy, which is what the palette needs underneath it.
  */
+import type { StyleSpecification } from 'mapbox-gl';
 import type { ThemeMode } from '@/styles/tokens';
-import { isMapDemo } from '@/lib/env';
+import { env, isMapDemo } from '@/lib/env';
 
 /**
  * One style for both themes — the palette, not the style URL, carries light/dark. Keeping a single
@@ -35,6 +36,30 @@ export const HERO_MAP_STYLES: Record<ThemeMode, string> = {
 
 export function getHeroMapStyle(mode: ThemeMode): string {
   return HERO_MAP_STYLES[mode];
+}
+
+/** The style document's address. The page preloads this exact URL, so keep one builder for both. */
+export function heroMapStyleUrl(mode: ThemeMode): string | null {
+  if (!env.mapboxToken) return null;
+  const path = HERO_MAP_STYLES[mode].replace('mapbox://styles/', '');
+  return `https://api.mapbox.com/styles/v1/${path}?access_token=${env.mapboxToken}`;
+}
+
+const heroStyles: Partial<Record<ThemeMode, Promise<StyleSpecification | string>>> = {};
+
+/**
+ * Downloads the hero style ahead of the Mapbox library, so the two arrive together instead of one
+ * after the other. Any failure falls back to the `mapbox://` address, which Mapbox loads itself.
+ */
+export function loadHeroMapStyle(mode: ThemeMode): Promise<StyleSpecification | string> {
+  const url = heroMapStyleUrl(mode);
+  if (!url) return Promise.resolve(getHeroMapStyle(mode));
+  return (heroStyles[mode] ??= fetch(url)
+    .then((r) => (r.ok ? (r.json() as Promise<StyleSpecification>) : Promise.reject(new Error(String(r.status)))))
+    .catch(() => {
+      delete heroStyles[mode];
+      return getHeroMapStyle(mode);
+    }));
 }
 
 /** Pilot market default view — downtown San José, Silicon Valley (client decision C5, Dec 2026). */

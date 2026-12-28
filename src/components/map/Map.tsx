@@ -24,10 +24,19 @@ import { applyBasemapStyle } from '@/lib/map/basemap';
 import { useMapCapability } from '@/lib/map/capability';
 import {
   CINEMATIC_CAMERA,
+  STREET_CAMERA,
   EASE_DECELERATE,
   FLAT_CAMERA,
   installCinematicLayers,
 } from '@/lib/map/cinematic';
+import {
+  drawStreetScene,
+  FIGURES_LAYER,
+  headingBetween,
+  sunlight,
+  type PlacedFigure,
+  type StreetFigure,
+} from '@/lib/map/streetScene';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ClusterPin } from './ClusterPin';
 import type { LngLat } from '@/types';
@@ -48,6 +57,8 @@ export interface MapMarker {
    * as proportional arcs, so "5 here" also says "mostly food" (master spec §5.2). Omit for none.
    */
   tint?: string;
+  /** What stands on the street here in the 3D view; `node` floats above it. */
+  figure?: StreetFigure;
 }
 
 export interface MapViewport {
@@ -90,6 +101,8 @@ export interface MapFocus {
   center?: LngLat;
   zoom?: number;
   padding?: MapPadding;
+  /** Swing part-way round the place on arrival (3D view only). */
+  orbit?: boolean;
   nonce: number;
 }
 
@@ -105,6 +118,12 @@ export interface MapProps {
   focus?: MapFocus;
   /** Cinematic tier opt-out for utility embeds that must stay flat. */
   enhanced?: boolean;
+  /** Stand trucks, people and buildings up in 3D, on phones too. Ignored where the device can't. */
+  street?: boolean;
+  /** Where the phone says the person is. Never a guess. */
+  you?: LngLat;
+  /** Tapping a 3D figure, by marker id. */
+  onFigureClick?: (id: string) => void;
   onMoveEnd?: (viewport: MapViewport) => void;
   onLoad?: () => void;
   ariaLabel?: string;
@@ -122,6 +141,7 @@ interface MarkerEntry {
   el: HTMLElement;
   current: LngLat;
   target: LngLat;
+  heading: number;
 }
 
 interface ClusterGroup {
@@ -132,6 +152,15 @@ interface ClusterGroup {
   mix: { color: string; count: number }[];
 }
 
+/** From this zoom the 3D figures stand on the street; further out the pins alone are clearer. */
+const FIGURES_FROM_ZOOM = 13;
+/** Lifts a pin clear of the figure under it. */
+const PIN_LIFT_PX = -62;
+/** Parked trucks sit across the camera, so their side and window face you. */
+const PARKED_HEADING = 252;
+/** Close enough on arrival for buildings and people to be seen. */
+const STREET_ZOOM = 15.3;
+const RISE_MS = 650;
 const GLIDE_EPSILON = 1e-7;
 /** Pins whose screen positions are within this many px collapse into a ClusterPin. */
 const CLUSTER_RADIUS_PX = 56;
@@ -177,6 +206,9 @@ export function Map({
   flyTo,
   focus,
   enhanced = true,
+  street = false,
+  you,
+  onFigureClick,
   onMoveEnd,
   onLoad,
   ariaLabel = 'Map',
@@ -185,7 +217,9 @@ export function Map({
 }: MapProps) {
   const theme = useTheme();
   const capability = useMapCapability();
-  const cinematic = enhanced && capability.tier === 'cinematic';
+  const scene = street && capability.street;
+  const cinematic = scene || (enhanced && capability.tier === 'cinematic');
+  const tilted = scene ? STREET_CAMERA : CINEMATIC_CAMERA;
   const reducedRef = useRef(false);
   reducedRef.current = capability.reducedMotion;
 
@@ -203,6 +237,18 @@ export function Map({
   const cinematicRef = useRef(false);
   const [ready, setReady] = useState(false);
   const [pitched, setPitched] = useState(true);
+  const pitchedRef = useRef(true);
+  pitchedRef.current = pitched;
+  const youRef = useRef(you);
+  youRef.current = you;
+  const onFigureClickRef = useRef(onFigureClick);
+  onFigureClickRef.current = onFigureClick;
+  /** When each figure first appeared, for its rise. */
+  const bornRef = useRef<Record<string, number>>({});
+  const riseRaf = useRef(0);
+  const swayRef = useRef(1);
+  /** The arrival is over; from here the tilt belongs to whoever is holding the map. */
+  const settledRef = useRef(false);
   const [clusterInfo, setClusterInfo] = useState<{ clusters: ClusterGroup[]; clustered: string[] }>(
     { clusters: [], clustered: [] },
   );
@@ -241,7 +287,7 @@ export function Map({
       const mapboxgl = (await import('mapbox-gl')).default;
       if (cancelled || !containerRef.current) return;
       mapboxgl.accessToken = env.mapboxToken!;
-      const cam = cinematic ? CINEMATIC_CAMERA : FLAT_CAMERA;
+      const cam = scene || !cinematic ? FLAT_CAMERA : CINEMATIC_CAMERA;
       const map = new mapboxgl.Map({
         container: containerRef.current,
         style: getMapStyle(themeModeRef.current),
@@ -262,12 +308,26 @@ export function Map({
         if (cinematicRef.current) {
           installCinematicLayers(map, themeModeRef.current);
         }
+        if (scene) drawSceneRef.current();
       });
+      if (scene) {
+        map.on('zoom', () => drawSceneRef.current());
+        map.on('click', FIGURES_LAYER, (e) => {
+          const id = e.features?.[0]?.properties?.id as string | undefined;
+          if (id && id !== 'you') onFigureClickRef.current?.(id);
+        });
+        map.on('mouseenter', FIGURES_LAYER, () => (map.getCanvas().style.cursor = 'pointer'));
+        map.on('mouseleave', FIGURES_LAYER, () => (map.getCanvas().style.cursor = ''));
+      }
 
       map.on('load', () => {
         if (cancelled) return;
         setReady(true);
         computeClustersRef.current();
+        // Arrive from above: the camera leans down into the street as the first pins land.
+        if (scene) {
+          map.easeTo({ ...STREET_CAMERA, zoom: Math.max(map.getZoom(), STREET_ZOOM), duration: 2200, easing: EASE_DECELERATE });
+        }
         onLoad?.();
       });
       map.on('moveend', () => computeClustersRef.current());
@@ -290,6 +350,8 @@ export function Map({
       cancelled = true;
       cancelAnimationFrame(glideRaf.current);
       glideRaf.current = 0;
+      cancelAnimationFrame(riseRaf.current);
+      riseRaf.current = 0;
       Object.values(activeMarkers).forEach(({ marker }) => marker.remove());
       Object.values(activeClusters).forEach(({ marker }) => marker.remove());
       markerRef.current = {};
@@ -300,7 +362,7 @@ export function Map({
     };
     // Re-init only when the tier resolves; center/zoom/theme have dedicated effects.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cinematic]);
+  }, [cinematic, scene]);
 
   // React to theme changes. Both themes share one style URL (the palette carries light/dark), so
   // this is a repaint rather than a `setStyle` teardown — no layer reload, no flash, and the
@@ -310,7 +372,8 @@ export function Map({
     if (!ready || !map) return;
     applyBasemapStyle(map, theme.mode);
     if (cinematicRef.current) installCinematicLayers(map, theme.mode);
-  }, [theme.mode, ready]);
+    if (scene) map.setLight(sunlight(new Date(), theme.mode));
+  }, [theme.mode, ready, scene]);
 
   // Legacy imperative recenter (Serve Near Me / deep-link focus) — now eased.
   useEffect(() => {
@@ -318,7 +381,8 @@ export function Map({
     if (ready && flyTo && map) {
       map.easeTo({
         center: flyTo.center,
-        zoom: flyTo.zoom ?? map.getZoom(),
+        ...lean(),
+        zoom: scene ? Math.max(flyTo.zoom ?? 0, STREET_ZOOM) : (flyTo.zoom ?? map.getZoom()),
         duration: 900,
         easing: EASE_DECELERATE,
       });
@@ -332,15 +396,113 @@ export function Map({
     if (!ready || !focus || !map) return;
     map.easeTo({
       ...(focus.center ? { center: focus.center } : {}),
-      ...(focus.zoom !== undefined ? { zoom: focus.zoom } : {}),
       ...(focus.padding
         ? { padding: { top: 0, right: 0, bottom: 0, left: 0, ...focus.padding } }
         : {}),
-      duration: 700,
+      ...lean(),
+      ...(focus.zoom !== undefined ? { zoom: focus.zoom } : {}),
+      ...(focus.orbit && scene && pitched
+        ? { zoom: Math.max(map.getZoom(), 16.2), bearing: map.getBearing() + 40 }
+        : {}),
+      duration: focus.orbit && scene ? 1500 : 700,
       easing: EASE_DECELERATE,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.nonce, ready]);
+
+  /**
+   * Any camera move interrupts the arrival, which would leave the map half tilted. Until the camera
+   * is fully down, every move finishes the job.
+   */
+  const lean = () => {
+    const map = mapRef.current;
+    return scene && pitched && map && map.getPitch() < STREET_CAMERA.pitch - 1 && !settledRef.current
+      ? { ...STREET_CAMERA, zoom: Math.max(map.getZoom(), STREET_ZOOM) }
+      : {};
+  };
+
+  /** Stand a figure at every marker that has one, each rising the first time it appears. */
+  const drawScene = () => {
+    const map = mapRef.current;
+    if (!map || !scene) return;
+    const show = pitchedRef.current && map.getZoom() >= FIGURES_FROM_ZOOM;
+    const now = performance.now();
+    const placed: PlacedFigure[] = [];
+    let rising = false;
+    const riseOf = (id: string) => {
+      const start = (bornRef.current[id] ??= now);
+      const t = Math.min(1, (now - start) / RISE_MS);
+      if (t < 1) rising = true;
+      return Math.max(0.02, EASE_DECELERATE(t));
+    };
+    for (const m of markersDataRef.current) {
+      const entry = markerRef.current[m.id];
+      if (!entry) continue;
+      entry.marker.setOffset([0, m.figure && show ? PIN_LIFT_PX : 0]);
+      if (!m.figure || !show) continue;
+      placed.push({
+        ...m.figure,
+        id: m.id,
+        lngLat: entry.current,
+        heading: entry.heading,
+        rise: riseOf(m.id),
+        sway: swayRef.current,
+      });
+    }
+    const here = youRef.current;
+    if (show && here) {
+      placed.push({ kind: 'you', id: 'you', color: '#1650C4', lngLat: here, heading: 0, rise: riseOf('you'), sway: 2.6 + swayRef.current });
+    }
+    try {
+      drawStreetScene(map, placed);
+    } catch {
+      /* the style is mid-reload; its load event draws again */
+    }
+    if (rising && !riseRaf.current) {
+      riseRaf.current = requestAnimationFrame(() => {
+        riseRaf.current = 0;
+        drawSceneRef.current();
+      });
+    }
+  };
+  const drawSceneRef = useRef(drawScene);
+  drawSceneRef.current = drawScene;
+
+  // A line of people shifts its weight now and then. Only while someone can see it.
+  useEffect(() => {
+    if (!ready || !scene) return;
+    const settle = window.setTimeout(() => (settledRef.current = true), 4000);
+    let raf = 0;
+    const shift = () => {
+      const people = Boolean(youRef.current) || markersDataRef.current.some((m) => m.figure?.queue);
+      if (document.hidden || !people || !pitchedRef.current) return;
+      const from = swayRef.current;
+      const to = from > 0 ? -1 : 1;
+      const start = performance.now();
+      let last = 0;
+      const step = (now: number) => {
+        const t = Math.min(1, (now - start) / 900);
+        swayRef.current = from + (to - from) * EASE_DECELERATE(t);
+        // Twenty redraws a second is plenty for a shift of weight, and easy on a phone's battery.
+        if (t === 1 || now - last > 50) {
+          last = now;
+          drawSceneRef.current();
+        }
+        if (t < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    const id = window.setInterval(shift, 3500);
+    return () => {
+      window.clearTimeout(settle);
+      window.clearInterval(id);
+      cancelAnimationFrame(raf);
+    };
+  }, [ready, scene]);
+
+  useEffect(() => {
+    if (ready) drawSceneRef.current();
+  }, [ready, you, pitched]);
 
   /** Glide loop: ease every marker toward its target; stops itself when all are settled. */
   const startGlide = () => {
@@ -369,6 +531,7 @@ export function Map({
         entry.marker.setLngLat(entry.current);
         moving = true;
       }
+      if (moving) drawSceneRef.current();
       if (moving) glideRaf.current = requestAnimationFrame(step);
     };
     glideRaf.current = requestAnimationFrame(step);
@@ -401,6 +564,7 @@ export function Map({
         const existing = registry[m.id];
         if (existing) {
           if (existing.target[0] !== m.lngLat[0] || existing.target[1] !== m.lngLat[1]) {
+            existing.heading = headingBetween(existing.current, m.lngLat);
             existing.target = m.lngLat;
             if (reducedRef.current) {
               existing.current = m.lngLat;
@@ -416,11 +580,12 @@ export function Map({
           const el = document.createElement('div');
           el.style.zIndex = String(m.priority ?? 0);
           const marker = new mapboxgl.Marker({ element: el }).setLngLat(m.lngLat).addTo(map);
-          registry[m.id] = { marker, el, current: m.lngLat, target: m.lngLat };
+          registry[m.id] = { marker, el, current: m.lngLat, target: m.lngLat, heading: PARKED_HEADING };
           changed = true;
         }
       }
       if (needsGlide) startGlide();
+      drawSceneRef.current();
       if (changed) force((n) => n + 1);
     })();
     // Also re-cluster when the pin set itself changes (moveend won't fire for data updates).
@@ -543,7 +708,7 @@ export function Map({
     if (!map) return;
     const next = !pitched;
     setPitched(next);
-    const cam = next ? CINEMATIC_CAMERA : FLAT_CAMERA;
+    const cam = next ? tilted : FLAT_CAMERA;
     map.easeTo({
       pitch: cam.pitch,
       bearing: cam.bearing,

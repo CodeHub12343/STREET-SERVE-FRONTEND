@@ -22,6 +22,8 @@ import { endpoints } from '@/lib/api/endpoints';
 import { AppApiError } from '@/lib/api/errors';
 import { isMapDemo } from '@/lib/env';
 import { Turnstile, TURNSTILE_SITE_KEY } from '@/components/forms/Turnstile';
+import { display } from '@/features/marketing/landing/kit/type';
+import { paint } from '@/features/marketing/landing/palette';
 import { youthContent as c } from '../content';
 
 export type InterestRole = 'guardian' | 'supplier' | 'sponsor' | 'organisation';
@@ -250,7 +252,7 @@ export function InterestForm() {
             Join the interest list
           </Button>
           <Small>
-            See our <a href="/privacy">Privacy Policy</a> (draft pending legal review).
+            See our <a href="/privacy">Privacy Policy</a>.
           </Small>
         </Full>
       </Form>
@@ -262,15 +264,18 @@ const Wrap = styled.section`
   display: grid;
   gap: ${({ theme }) => theme.space[3]}px;
   scroll-margin-top: 96px;
-  padding: ${({ theme }) => theme.space[5]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
+  padding: 24px 18px;
+  border-radius: 28px;
   background: ${({ theme }) => theme.color.surfaceRaised};
-  box-shadow: inset 0 0 0 1px ${({ theme }) => theme.color.line};
+  box-shadow: inset 0 0 0 1.5px ${({ theme }) => theme.color.line2};
+  ${({ theme }) => theme.media.sm} {
+    padding: 36px;
+  }
 `;
 
 const H2 = styled.h2`
-  font-family: ${({ theme }) => theme.typography.fontDisplay};
-  font-size: clamp(22px, 3.4vw, 28px);
+  ${display}
+  font-size: clamp(30px, 8vw, 46px);
 `;
 
 const Lede = styled.p`
@@ -314,23 +319,30 @@ const Fieldset = styled.fieldset`
 
 const Roles = styled.div`
   display: grid;
-  gap: 8px;
-  @media (min-width: 640px) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 `;
 
 const RoleOption = styled.label`
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: ${({ theme }) => theme.space[3]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  border: 1px solid ${({ theme }) => theme.color.line2};
+  display: grid;
+  align-content: space-between;
+  gap: 14px;
+  min-height: 132px;
+  padding: 14px;
+  border-radius: 20px;
+  border: 1.5px solid ${({ theme }) => theme.color.line2};
   cursor: pointer;
+  transition: transform 160ms ease-out;
+  &:active {
+    transform: scale(0.97);
+  }
   &[data-checked='true'] {
-    border-color: ${({ theme }) => theme.color.accentPrimary};
-    background: ${({ theme }) => theme.color.surfaceRaised2};
+    border-color: ${paint.mint};
+    background: ${paint.mint};
+    color: ${paint.ink};
+    small {
+      color: ${paint.ink};
+    }
   }
   input {
     flex: none;

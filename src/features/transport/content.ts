@@ -19,7 +19,7 @@ export const rideCopy = {
     `Your card is authorised for up to ${hold}. You are charged only the final fare (plus any round-up), never more.`,
   approximate: 'Approximate: based on straight-line distance.',
   noOperators: 'No participating taxi is available for this trip right now.',
-  closed: 'StreetServes Rideshare is not open in your city yet. It opens city by city after legal review.',
+  closed: 'StreetServes Rideshare is not open in your city yet. It opens city by city.',
   locationNeeded: 'Share your location to set the pickup, or enter coordinates by hand.',
   roundupHelp: 'Optional. Rounds your payment up for the community ride fund. It is not a tip and never changes which driver you get.',
   cancelFree: 'Free to cancel until 2 minutes after a driver accepts.',
@@ -87,7 +87,7 @@ export const fundCopy = {
   impactTitle: 'Community ride fund',
   impactIntro:
     'Every figure below comes straight from the StreetServes ledger. Nothing here is a projection or an estimate.',
-  impactClosed: 'StreetServes Rideshare is not open in this city yet. It opens city by city after legal review.',
+  impactClosed: 'StreetServes Rideshare is not open in this city yet. It opens city by city.',
   impactEmpty: 'No rides have been paid for by the fund yet.',
   driverImpactTitle: 'Your community impact',
 };

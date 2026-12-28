@@ -2,26 +2,37 @@
 
 /**
  * HeroMapLayer — the capability-ladder orchestrator (3D spec §7). Resolves the tier, waits for
- * mount intent (pointer-enter / scroll / 1.5s idle), and mounts the LiveMapScene for T1/T2.
+ * mount intent (first idle moment), and mounts the LiveMapScene for T1/T2.
  * T3 and 'ssr' render nothing — the hero's static panel IS the designed fallback. T0
  * (reduced motion) renders the "Play preview" opt-in instead (a11y spec §4).
  */
-import { useRef, type RefObject } from 'react';
+import { useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
-import styled from 'styled-components';
+import styled, { useTheme } from 'styled-components';
+import { loadHeroMapStyle } from '@/lib/map/mapbox';
 import { useCapabilityTier } from '../../hooks/useCapabilityTier';
 import { useHeroMapIntent } from '../../hooks/useHeroMapIntent';
 import { glass } from '../../mk';
 
 const LiveMapScene = dynamic(
-  () => import('./LiveMapScene').then((m) => m.LiveMapScene),
+  () => {
+    // Fetched together: the scene needs the Mapbox library as soon as it runs.
+    void import('mapbox-gl').catch(() => undefined);
+    return import('./LiveMapScene').then((m) => m.LiveMapScene);
+  },
   { ssr: false },
 );
 
-export function HeroMapLayer({ heroRef }: { heroRef: RefObject<HTMLElement | null> }) {
+export function HeroMapLayer() {
+  const { mode } = useTheme();
   const { tier, playAnyway } = useCapabilityTier();
-  const intent = useHeroMapIntent(heroRef);
+  const intent = useHeroMapIntent();
   const optedInRef = useRef(false);
+
+  // Style download runs alongside the code download, not after it.
+  useEffect(() => {
+    if (tier === 'T1' || tier === 'T2') void loadHeroMapStyle(mode);
+  }, [tier, mode]);
 
   if (tier === 'T0') {
     return (

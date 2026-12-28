@@ -22,6 +22,7 @@ import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { AppApiError } from '@/lib/api/errors';
 import { isMapDemo } from '@/lib/env';
+import { display } from '../landing/kit/type';
 import { inquiryTierOptions, type SponsorCatalogue } from './catalogue';
 
 type Program = 'platform' | 'ice_cream_giveaway';
@@ -198,15 +199,15 @@ const Wrap = styled.section`
   display: grid;
   gap: ${({ theme }) => theme.space[3]}px;
   scroll-margin-top: 96px;
-  padding: ${({ theme }) => theme.space[5]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
+  padding: 24px 18px;
+  border-radius: 28px;
   background: ${({ theme }) => theme.color.surfaceRaised};
-  box-shadow: inset 0 0 0 1px ${({ theme }) => theme.color.line};
+  box-shadow: inset 0 0 0 1.5px ${({ theme }) => theme.color.line2};
 `;
 
 const H2 = styled.h2`
-  font-size: 22px;
-  letter-spacing: -0.01em;
+  ${display}
+  font-size: clamp(26px, 7vw, 36px);
 `;
 
 const Lede = styled.p`

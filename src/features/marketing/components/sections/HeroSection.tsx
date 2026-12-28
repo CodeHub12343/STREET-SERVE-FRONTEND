@@ -5,7 +5,6 @@
  * designed T3/reduced-motion fallback AND the loading poster; HeroMapLayer lazily mounts the live
  * Mapbox scene (LP-2) on intent and cross-fades over it with zero layout shift.
  */
-import { useRef } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { m, useReducedMotion } from 'motion/react';
 import { track } from '../../analytics';
@@ -44,11 +43,9 @@ function useEntrance() {
 }
 
 export function HeroSection() {
-  const sectionRef = useRef<HTMLElement | null>(null);
-
   const enter = useEntrance();
   return (
-    <Section id="hero" aria-labelledby="hero-title" ref={sectionRef}>
+    <Section id="hero" aria-labelledby="hero-title">
       <MapScene role="region" aria-label={hero.mapAlt}>
         <SceneArt aria-hidden>
           <Grid />
@@ -63,7 +60,7 @@ export function HeroSection() {
             <path d="M58 24 C 66 38, 60 52, 53 64" />
           </RouteLine>
         </SceneArt>
-        <HeroMapLayer heroRef={sectionRef} />
+        <HeroMapLayer />
         <SimChip aria-hidden>{hero.simChip}</SimChip>
       </MapScene>
 

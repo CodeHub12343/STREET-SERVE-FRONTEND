@@ -96,6 +96,7 @@ export const SIGNAL_LABEL: Record<string, string> = {
 
 export const sharingCopy = {
   feedTitle: 'Earn by sharing',
+  feedHeadline: 'Bring someone new. Get paid.',
   feedIntro:
     'Local businesses pay a small reward when someone new joins StreetServes through your link and does what the promotion asks. Sharing alone doesn’t earn anything: we can’t see your posts, so we only pay for what happens after.',
   feedEmpty: 'No promotions are paying rewards right now. Businesses add them when they go live or run an offer.',

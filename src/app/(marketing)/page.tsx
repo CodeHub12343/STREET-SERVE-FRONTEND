@@ -7,6 +7,7 @@ import type { Metadata } from 'next';
 import { faq } from '@/features/marketing/content';
 import { marketingConfig } from '@/features/marketing/marketing.config';
 import { getSponsorCatalogue } from '@/features/marketing/sponsor/catalogue.server';
+import { heroMapStyleUrl } from '@/lib/map/mapbox';
 import { SITE_URL, absoluteUrl } from '@/lib/site';
 import { FaqSection, HeroSection, MetricsStrip, PartnersSection, Testimonials } from '@/features/marketing/components/sections';
 import {
@@ -81,8 +82,16 @@ export default async function HomePage() {
     getSponsorCatalogue('platform'),
     getSponsorCatalogue('ice_cream_giveaway'),
   ]);
+  // Public pages open light, so that is the style worth fetching early (see `loadHeroMapStyle`).
+  const mapStyleUrl = heroMapStyleUrl('light');
   return (
     <>
+      {mapStyleUrl && (
+        <>
+          <link rel="preconnect" href="https://api.mapbox.com" crossOrigin="anonymous" />
+          <link rel="preload" as="fetch" href={mapStyleUrl} crossOrigin="anonymous" />
+        </>
+      )}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}

@@ -45,6 +45,8 @@ import { newIdempotencyKey } from '@/lib/idempotency';
 import { uploadImage } from '@/lib/upload';
 import { useAuthCompat } from '@/lib/auth/useAuthCompat';
 import { isAuthConfigured, isMapDemo } from '@/lib/env';
+import { display } from '../landing/kit/type';
+import { paint } from '../landing/palette';
 import { checkoutTiers, type SponsorCatalogue } from './catalogue';
 
 type SponsorProgram = 'platform' | 'ice_cream_giveaway';
@@ -94,6 +96,9 @@ export interface SponsorCheckoutProps {
    * as the fallback when the live checkout call fails — never a local copy of the prices.
    */
   catalogue?: SponsorCatalogue | null;
+  /** The chosen tier slug, when the page has its own package picker. Omitted = kept in here. */
+  tier?: string;
+  onTierChange?: (slug: string) => void;
 }
 
 /** The price suffix: a fixed-term package names its period; the legacy monthly card says "/month". */
@@ -109,6 +114,8 @@ export function SponsorCheckout({
   program = 'platform',
   returnTo = '/sponsor',
   catalogue = null,
+  tier: tierProp,
+  onTierChange,
 }: SponsorCheckoutProps = {}) {
   const { show } = useToast();
   const router = useRouter();
@@ -157,7 +164,9 @@ export function SponsorCheckout({
   const effective: RateCard = isMapDemo ? staticRateCard : (apiRateCard ?? staticRateCard);
   const backendRequired = isMapDemo || isError || !apiRateCard;
 
-  const [tier, setTier] = useState<string>('');
+  const [ownTier, setOwnTier] = useState<string>('');
+  const tier = tierProp ?? ownTier;
+  const setTier = onTierChange ?? setOwnTier;
   const [months, setMonths] = useState(3);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -172,6 +181,8 @@ export function SponsorCheckout({
   const fileInput = useRef<HTMLInputElement | null>(null);
   /** Non-null once the placement exists and the card is owed. Drives step 2. */
   const [awaitingPay, setAwaitingPay] = useState<PurchaseResult | null>(null);
+  /** The purchase whose card payment went through on this visit. */
+  const [paid, setPaid] = useState<PurchaseResult | null>(null);
 
   /**
    * Agreement step. The sponsorship agreement is loaded eagerly (same cache as every other
@@ -180,8 +191,8 @@ export function SponsorCheckout({
    */
   const agreement = useAgreement('sponsorship', !mustSignIn);
   const acceptAgreement = useAcceptAgreement('sponsorship');
-  const [agreed, _setAgreed] = useState(false);
-  const [signatoryName, _setSignatoryName] = useState('');
+  const [agreed, setAgreed] = useState(false);
+  const [signatoryName, setSignatoryName] = useState('');
 
   const purchase = useMutation<PurchaseResult, unknown, void>({
     mutationFn: () =>
@@ -245,11 +256,31 @@ export function SponsorCheckout({
     /.+@.+\..+/.test(email.trim()) &&
     agreed &&
     signatureMatches;
+  /**
+   * A signed-out visitor only needs to pick a package: the button takes them to sign-up. The
+   * agreement is readable (and signable) once there is an account to record the signature against.
+   */
+  const canPress = mustSignIn ? Boolean(selected) : ready;
 
   /**
    * Step 2 — pay. The wording promises the payment and the REVIEW, never the placement: the logo
    * goes up when a person has approved it, and the webhook is what tells us the money arrived.
    */
+  if (paid) {
+    return (
+      <Wrap>
+        <Done role="status">
+          <h3>Payment received. Thank you, {paid.name}.</h3>
+          <p>
+            We’ll check your logo by hand and email you when your sponsorship goes live. If we can’t
+            run it, you’re refunded in full.
+          </p>
+        </Done>
+        {paid.deliverables ? <SponsorReceipt d={paid.deliverables} /> : null}
+      </Wrap>
+    );
+  }
+
   if (awaitingPay) {
     return (
       <Wrap>
@@ -264,6 +295,7 @@ export function SponsorCheckout({
           amountCents={awaitingPay.amountCents}
           onSuccess={() => {
             show('Payment received — we’ll review your logo and email you when it’s live', 'success');
+            setPaid(awaitingPay);
             setAwaitingPay(null);
           }}
         />
@@ -298,7 +330,7 @@ export function SponsorCheckout({
               {formatCents(data.priceMode === 'one_time' ? (t.priceCents ?? 0) : (t.monthlyCents ?? 0))}
               <small>{periodLabel(data)}</small>
             </TierPrice>
-            <TierBlurb>{t.blurb}</TierBlurb>
+            {tier === t.slug ? <TierBlurb>{t.blurb}</TierBlurb> : null}
           </TierCard>
         ))}
       </Tiers>
@@ -444,6 +476,55 @@ export function SponsorCheckout({
         </SignInNote>
       ) : null}
 
+      {/*
+        The agreement, in full, before the button that depends on it. The acceptance recorded on the
+        server is this exact version and content hash.
+      */}
+      {!mustSignIn && !backendRequired ? (
+        <AgreementBox aria-labelledby="sponsor-agreement">
+          <AgreementHead>
+            <h3 id="sponsor-agreement">{agreement.data?.title ?? 'Sponsorship agreement'}</h3>
+            {agreement.data ? <span>Version {agreement.data.version}</span> : null}
+          </AgreementHead>
+          {agreement.data ? (
+            <>
+              <AgreementBody tabIndex={0} role="region" aria-label="Agreement text">
+                {reflow(agreement.data.body)}
+              </AgreementBody>
+              <AgreementCheck>
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(e) => setAgreed(e.target.checked)}
+                />
+                I have read this agreement and accept it for my organisation.
+              </AgreementCheck>
+              <Input
+                label="Type your organisation’s name to sign"
+                autoComplete="off"
+                maxLength={160}
+                value={signatoryName}
+                onChange={(e) => setSignatoryName(e.target.value)}
+                error={
+                  signatoryName.trim().length > 1 && name.trim().length > 1 && !signatureMatches
+                    ? 'This needs to match the organisation name above.'
+                    : undefined
+                }
+              />
+            </>
+          ) : agreement.isError ? (
+            <AgreementRetry>
+              The agreement couldn’t be loaded, so it can’t be signed yet.{' '}
+              <button type="button" onClick={() => void agreement.refetch()}>
+                Try again
+              </button>
+            </AgreementRetry>
+          ) : (
+            <Skeleton $h="160px" $radius={12} />
+          )}
+        </AgreementBox>
+      ) : null}
+
       {backendRequired ? (
         <SignInNote>
           {isMapDemo
@@ -455,14 +536,14 @@ export function SponsorCheckout({
       <PolicyNote>
         Paying also means you agree to the StreetServes{' '}
         <Link href="/terms">Terms of Service</Link> and have read the{' '}
-        <Link href="/privacy">Privacy Policy</Link>. The sponsorship agreement above governs the
+        <Link href="/privacy">Privacy Policy</Link>. The sponsorship agreement governs the
         sponsorship itself.
       </PolicyNote>
 
       <Button
         fullWidth
-        disabled={!ready || backendRequired}
-        loading={purchase.isPending}
+        disabled={!canPress || backendRequired}
+        loading={purchase.isPending || acceptAgreement.isPending}
         onClick={() => {
           /**
            * Backend-less render path: nothing to call. The notice above explains why, and the
@@ -532,12 +613,23 @@ export function SponsorCheckout({
           ? 'Choose a tier'
           : mustSignIn
             ? `Sign up to continue — ${formatCents(totalCents)}`
-            : !agreed || !signatureMatches
-              ? 'Sign the agreement to continue'
-              : `Continue — ${formatCents(totalCents)}`}
+            : name.trim().length < 2 || !/.+@.+\..+/.test(email.trim())
+              ? 'Add your organisation and email'
+              : !agreed || !signatureMatches
+                ? 'Sign the agreement to continue'
+                : `Continue — ${formatCents(totalCents)}`}
       </Button>
     </Wrap>
   );
+}
+
+/**
+ * The agreement is stored hard-wrapped at about 90 characters, which breaks mid-sentence on a phone.
+ * Joins those lines for display only: no word changes, and blank lines and numbered or bulleted
+ * lines still start afresh.
+ */
+export function reflow(text: string): string {
+  return text.replace(/([^\n])\n(?!\s*(?:\n|\d+\.\s|[-•(]))[ \t]*/g, '$1 ');
 }
 
 /**
@@ -637,7 +729,86 @@ const SignInNote = styled.p`
   background: ${({ theme }) => theme.color.surfaceRaised};
   border: 1px dashed ${({ theme }) => theme.color.line2};
 `;
-const H1 = styled.h1`
+const Done = styled.div`
+  display: grid;
+  gap: 8px;
+  padding: 24px;
+  border-radius: 24px;
+  background: ${paint.mint};
+  color: ${paint.ink};
+  h3 {
+    ${display}
+    font-size: clamp(26px, 7vw, 36px);
+    line-height: 1.05;
+  }
+  p {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+`;
+const AgreementBox = styled.section`
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1.5px solid ${({ theme }) => theme.color.line2};
+`;
+const AgreementHead = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  h3 {
+    font-size: 18px;
+    font-weight: 800;
+  }
+  span {
+    font-size: 13px;
+    color: ${({ theme }) => theme.color.textSecondary};
+  }
+`;
+const AgreementBody = styled.div`
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: 12px;
+  background: ${({ theme }) => theme.color.surfaceRaised2};
+  color: ${({ theme }) => theme.color.textPrimary};
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+`;
+const AgreementCheck = styled.label`
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 1.45;
+  cursor: pointer;
+  input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    accent-color: ${({ theme }) => theme.color.accentPrimary};
+  }
+`;
+const AgreementRetry = styled.p`
+  font-size: 14px;
+  color: ${({ theme }) => theme.color.textSecondary};
+  button {
+    min-height: 44px;
+    border: 0;
+    background: none;
+    font-weight: 700;
+    text-decoration: underline;
+    color: ${({ theme }) => theme.color.accentPrimaryText};
+    cursor: pointer;
+  }
+`;
+const H1 = styled.h2`
   font-family: ${({ theme }) => theme.typography.fontDisplay};
   font-size: 30px;
   font-weight: 800;

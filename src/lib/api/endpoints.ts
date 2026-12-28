@@ -603,6 +603,8 @@ export const endpoints = {
     shiftPosition: '/transport/shift/position',
     admin: {
       queue: '/admin/transport/queue',
+      cities: '/admin/transport/cities',
+      city: (slug: string) => `/admin/transport/cities/${slug}`,
       documentUrl: (id: string) => `/admin/transport/documents/${id}/url`,
       decideDocument: (id: string) => `/admin/transport/documents/${id}/decide`,
       decideOperator: (id: string) => `/admin/transport/operators/${id}/decide`,

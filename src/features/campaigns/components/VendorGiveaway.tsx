@@ -11,7 +11,7 @@
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import styled from 'styled-components';
-import { CalendarClock, IceCream2, MapPin } from 'lucide-react';
+import { CalendarClock, IceCream2, MapPin, Truck } from 'lucide-react';
 import { Banner } from '@/components/feedback/Banner';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { Skeleton } from '@/components/feedback/Skeleton';
@@ -21,31 +21,37 @@ import { Input } from '@/components/primitives/Input';
 import { Select } from '@/components/primitives/Select';
 import { TextArea } from '@/components/primitives/TextArea';
 import { AppApiError } from '@/lib/api/errors';
-import {
-  useEnroll,
-  useMyCampaign,
-  useWithdraw,
-  type Enrollment,
-  type MyCampaignEvent,
-} from '../campaigns.api';
-import { EVENT_KIND_LABEL, EVENT_STATUS_LABEL, formatEventWindow } from '../format';
+import { useEnroll, useMyCampaign, useWithdraw, type Enrollment } from '../campaigns.api';
+import { display } from '@/features/marketing/landing/kit/type';
+import { paint } from '@/features/marketing/landing/palette';
+import { EVENT_KIND_LABEL, EVENT_STATUS_LABEL, eventDay, formatEventWindow } from '../format';
 import { TruckEventTool } from './TruckEventTool';
 
 const ENROLLMENT_LABEL: Record<Enrollment['status'], string> = {
   applied: 'Application under review',
-  approved: 'Approved — you can be rostered on events',
+  approved: 'Approved. You can be added to events.',
   rejected: 'Not approved',
   withdrawn: 'Withdrawn',
 };
 
+/** How many of applied → approved → serving are lit. A refused or withdrawn truck shows none. */
+const STEP: Partial<Record<Enrollment['status'], number>> = { applied: 1, approved: 2 };
+
 export function VendorGiveaway() {
   const { data, isLoading, isError, refetch } = useMyCampaign();
-  const [open, setOpen] = useState<{ event: MyCampaignEvent; truckId: string } | null>(null);
+  const [open, setOpen] = useState<{ eventId: string; truckId: string } | null>(null);
 
   if (isLoading) return <Skeleton $h="320px" $radius={16} />;
   if (isError || !data) {
     return (
-      <Banner tone="danger" action={<Button size="compact" onClick={() => void refetch()}>Retry</Button>}>
+      <Banner
+        tone="danger"
+        action={
+          <Button size="compact" onClick={() => void refetch()}>
+            Retry
+          </Button>
+        }
+      >
         The giveaway screen couldn’t load.
       </Banner>
     );
@@ -53,13 +59,17 @@ export function VendorGiveaway() {
 
   const nameOf = new Map(data.businesses.map((b) => [b.id, b.name]));
   for (const e of data.enrollments) if (e.businessName) nameOf.set(e.businessId, e.businessName);
-  const enrolledIds = new Set(data.enrollments.filter((e) => e.status !== 'withdrawn').map((e) => e.businessId));
+  const enrolledIds = new Set(
+    data.enrollments.filter((e) => e.status !== 'withdrawn').map((e) => e.businessId),
+  );
   const canApply = data.businesses.filter((b) => !enrolledIds.has(b.id));
 
-  if (open) {
+  // Looked up from the latest data, so the shared "left" figure moves as every truck serves.
+  const openEvent = open && data.events.find((e) => e.id === open.eventId);
+  if (open && openEvent) {
     return (
       <TruckEventTool
-        event={open.event}
+        event={openEvent}
         truckId={open.truckId}
         truckName={nameOf.get(open.truckId) ?? 'Your truck'}
         onClose={() => setOpen(null)}
@@ -72,8 +82,8 @@ export function VendorGiveaway() {
       <header>
         <h1>{data.campaign.name}</h1>
         <Lede>
-          Give away free ice cream at StreetServes events and record each one from your phone. See the{' '}
-          <Link href="/ice-cream-giveaway">public campaign page</Link>.
+          Give away free ice cream at StreetServes events and record each one from your phone. See
+          the <Link href="/ice-cream-giveaway">public campaign page</Link>.
         </Lede>
       </header>
 
@@ -97,7 +107,9 @@ export function VendorGiveaway() {
         </Section>
       ) : null}
 
-      {canApply.length && data.campaign.status === 'active' ? <ApplyForm businesses={canApply} /> : null}
+      {canApply.length && data.campaign.status === 'active' ? (
+        <ApplyForm businesses={canApply} />
+      ) : null}
 
       <Section aria-labelledby="events-title">
         <h2 id="events-title">Your giveaway events</h2>
@@ -109,32 +121,40 @@ export function VendorGiveaway() {
         ) : (
           <List>
             {data.events.map((ev) => (
-              <Item key={ev.id} data-status={ev.status}>
-                <strong>
-                  {EVENT_KIND_LABEL[ev.kind]} · {ev.title}
-                </strong>
-                <Meta>
-                  <span>
-                    <CalendarClock size={14} aria-hidden /> {formatEventWindow(ev.startsAt, ev.endsAt)}
-                  </span>
-                  <span>
-                    <MapPin size={14} aria-hidden /> {ev.areaLabel}
-                  </span>
-                  <span>{EVENT_STATUS_LABEL[ev.status]}</span>
-                </Meta>
-                {ev.myTruckIds.map((tid) => (
-                  <Button
-                    key={tid}
-                    size="compact"
-                    variant={ev.status === 'live' ? 'primary' : 'secondary'}
-                    disabled={ev.status === 'cancelled'}
-                    onClick={() => setOpen({ event: ev, truckId: tid })}
-                  >
-                    {ev.status === 'live' ? 'Open giveaway tool' : 'View'}
-                    {ev.myTruckIds.length > 1 ? ` — ${nameOf.get(tid) ?? 'truck'}` : ''}
-                  </Button>
-                ))}
-              </Item>
+              <EventItem key={ev.id} data-status={ev.status}>
+                <DateStub aria-hidden>
+                  <span>{eventDay(ev.startsAt).month}</span>
+                  <b>{eventDay(ev.startsAt).day}</b>
+                </DateStub>
+                <EventBody>
+                  <Meta>
+                    <span>{EVENT_KIND_LABEL[ev.kind]}</span>
+                    <Chip data-status={ev.status}>{EVENT_STATUS_LABEL[ev.status]}</Chip>
+                  </Meta>
+                  <strong>{ev.title}</strong>
+                  <Meta>
+                    <span>
+                      <CalendarClock size={16} aria-hidden />{' '}
+                      {formatEventWindow(ev.startsAt, ev.endsAt)}
+                    </span>
+                    <span>
+                      <MapPin size={16} aria-hidden /> {ev.areaLabel}
+                    </span>
+                  </Meta>
+                  {ev.myTruckIds.map((tid) => (
+                    <Button
+                      key={tid}
+                      fullWidth
+                      variant={ev.status === 'live' ? 'primary' : 'secondary'}
+                      disabled={ev.status === 'cancelled'}
+                      onClick={() => setOpen({ eventId: ev.id, truckId: tid })}
+                    >
+                      {ev.status === 'live' ? 'Open giveaway tool' : 'View'}
+                      {ev.myTruckIds.length > 1 ? `: ${nameOf.get(tid) ?? 'truck'}` : ''}
+                    </Button>
+                  ))}
+                </EventBody>
+              </EventItem>
             ))}
           </List>
         )}
@@ -148,8 +168,22 @@ function EnrollmentRow({ e, name }: { e: Enrollment; name: string }) {
   const { show } = useToast();
   return (
     <Item>
-      <strong>{name}</strong>
-      <Muted>{ENROLLMENT_LABEL[e.status]}</Muted>
+      <TruckLine>
+        <Truck size={24} aria-hidden />
+        <div>
+          <strong>{name}</strong>
+          <p>{ENROLLMENT_LABEL[e.status]}</p>
+        </div>
+      </TruckLine>
+      {STEP[e.status] ? (
+        <Steps aria-hidden>
+          {['Applied', 'Approved', 'Serving'].map((l, i) => (
+            <span key={l} data-on={i < STEP[e.status]!}>
+              {l}
+            </span>
+          ))}
+        </Steps>
+      ) : null}
       {e.decisionNote ? <Muted>Note from StreetServes: {e.decisionNote}</Muted> : null}
       {e.status === 'applied' || e.status === 'approved' ? (
         <Button
@@ -157,7 +191,12 @@ function EnrollmentRow({ e, name }: { e: Enrollment; name: string }) {
           variant="tertiary"
           loading={withdraw.isPending}
           onClick={() => {
-            if (!window.confirm(`Withdraw ${name} from the giveaway? It will be taken off upcoming events.`)) return;
+            if (
+              !window.confirm(
+                `Withdraw ${name} from the giveaway? It will be taken off upcoming events.`,
+              )
+            )
+              return;
             withdraw.mutate(e.id, {
               onSuccess: () => show('Withdrawn from the giveaway.', 'success'),
               onError: () => show('Couldn’t withdraw — try again.', 'danger'),
@@ -193,13 +232,19 @@ function ApplyForm({ businesses }: { businesses: Array<{ id: string; name: strin
         businessId,
         permitsConfirmed: true,
         insuranceConfirmed: true,
-        serviceAreas: areas.split(',').map((a) => a.trim()).filter(Boolean).slice(0, 20),
+        serviceAreas: areas
+          .split(',')
+          .map((a) => a.trim())
+          .filter(Boolean)
+          .slice(0, 20),
         availableDates: [],
         ...(note.trim() ? { note: note.trim() } : {}),
       });
       show('Application sent. StreetServes will review it.', 'success');
     } catch (err) {
-      setError(err instanceof AppApiError ? err.message : 'Couldn’t send the application. Try again.');
+      setError(
+        err instanceof AppApiError ? err.message : 'Couldn’t send the application. Try again.',
+      );
     }
   }
 
@@ -218,15 +263,42 @@ function ApplyForm({ businesses }: { businesses: Array<{ id: string; name: strin
           <Muted>Truck: {businesses[0]?.name}</Muted>
         )}
         <Check>
-          <input type="checkbox" checked={permits} onChange={(e) => setPermits(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={permits}
+            onChange={(e) => {
+              setPermits(e.target.checked);
+              setError('');
+            }}
+          />
           This truck holds a current health permit for the areas it will serve.
         </Check>
         <Check>
-          <input type="checkbox" checked={insurance} onChange={(e) => setInsurance(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={insurance}
+            onChange={(e) => {
+              setInsurance(e.target.checked);
+              setError('');
+            }}
+          />
           This truck is insured for commercial operation.
         </Check>
-        <Input label="Areas you can serve (optional)" placeholder="e.g. Downtown San José, Campbell" maxLength={400} value={areas} onChange={(e) => setAreas(e.target.value)} hint="Separate with commas." />
-        <TextArea label="Anything we should know? (optional)" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Input
+          label="Areas you can serve (optional)"
+          placeholder="e.g. Downtown San José, Campbell"
+          maxLength={400}
+          value={areas}
+          onChange={(e) => setAreas(e.target.value)}
+          hint="Separate with commas."
+        />
+        <TextArea
+          label="Anything we should know? (optional)"
+          rows={3}
+          maxLength={500}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
         {error ? <Banner tone="danger">{error}</Banner> : null}
         <Button type="submit" loading={enroll.isPending}>
           Send application
@@ -238,23 +310,36 @@ function ApplyForm({ businesses }: { businesses: Array<{ id: string; name: strin
 
 const Page = styled.div`
   display: grid;
-  gap: ${({ theme }) => theme.space[5]}px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
+  > header {
+    display: grid;
+    gap: 12px;
+    padding: 28px 20px;
+    border-radius: 28px;
+    background: ${paint.pink};
+    color: ${paint.ink};
+  }
   h1 {
-    font-size: 24px;
+    ${display}
+    font-size: clamp(34px, 10vw, 52px);
+    text-wrap: balance;
   }
   h2 {
-    font-size: 18px;
-    margin-bottom: ${({ theme }) => theme.space[2]}px;
+    ${display}
+    margin-bottom: 8px;
+    font-size: 27px;
   }
   a {
-    color: ${({ theme }) => theme.color.accentPrimaryText};
-    font-weight: 600;
+    font-weight: 700;
+    text-decoration: underline;
   }
 `;
 
 const Lede = styled.p`
-  font-size: 15px;
-  color: ${({ theme }) => theme.color.textSecondary};
+  max-width: 46ch;
+  font-size: 16px;
+  line-height: 1.45;
 `;
 
 const Section = styled.section`
@@ -272,27 +357,108 @@ const List = styled.ul`
 
 const Item = styled.li`
   display: grid;
-  gap: 6px;
-  justify-items: start;
-  padding: ${({ theme }) => theme.space[3]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 22px;
   background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 1px solid ${({ theme }) => theme.color.line};
+  strong {
+    font-size: 20px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+`;
+
+const TruckLine = styled.div`
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 14px;
+  svg {
+    flex: none;
+    color: ${({ theme }) => theme.color.accentPrimaryText};
+  }
+  p {
+    margin-top: 2px;
+    font-size: 15px;
+    color: ${({ theme }) => theme.color.textSecondary};
+  }
+`;
+
+const Steps = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  span {
+    padding-top: 8px;
+    border-top: 5px solid ${({ theme }) => theme.color.surfaceRaised2};
+    font-size: 13px;
+    font-weight: 650;
+    color: ${({ theme }) => theme.color.textSecondary};
+  }
+  span[data-on='true'] {
+    border-color: ${({ theme }) => theme.color.accentPrimary};
+    color: ${({ theme }) => theme.color.textPrimary};
+  }
+`;
+
+const EventItem = styled.li`
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 22px;
+  background: ${({ theme }) => theme.color.surfaceRaised};
+`;
+
+const DateStub = styled.div`
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  background: ${paint.navy};
+  color: ${paint.white};
+  font-size: 14px;
+  font-weight: 700;
+  b {
+    ${display}
+    font-size: 38px;
+    line-height: 0.9;
+  }
+  li[data-status='live'] & {
+    background: ${paint.brick};
+  }
+`;
+
+const EventBody = styled.div`
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  strong {
+    font-size: 20px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+`;
+
+const Chip = styled.span`
+  font-weight: 700;
   &[data-status='live'] {
-    border-color: ${({ theme }) => theme.color.statusLive};
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: ${paint.brick};
+    color: ${paint.white};
   }
 `;
 
 const Meta = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  font-size: 13px;
+  gap: 6px 14px;
+  font-size: 14px;
   color: ${({ theme }) => theme.color.textSecondary};
   span {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
   }
   svg {
     flex: none;
@@ -300,24 +466,30 @@ const Meta = styled.div`
 `;
 
 const Muted = styled.p`
-  font-size: 14px;
+  font-size: 16px;
+  line-height: 1.45;
   color: ${({ theme }) => theme.color.textSecondary};
 `;
 
 const Form = styled.form`
   display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
+  gap: 20px;
 `;
 
 const Check = styled.label`
   display: flex;
-  gap: 10px;
+  gap: 14px;
   align-items: flex-start;
-  font-size: 15px;
+  padding: 16px;
+  border-radius: 18px;
+  background: ${({ theme }) => theme.color.surfaceRaised};
+  font-size: 16px;
+  line-height: 1.4;
+  cursor: pointer;
   input {
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     accent-color: ${({ theme }) => theme.color.accentPrimary};
   }
 `;

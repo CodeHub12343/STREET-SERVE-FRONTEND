@@ -7,6 +7,8 @@
 import { useId, useState } from 'react';
 import styled from 'styled-components';
 import { Input } from '@/components/primitives/Input';
+import { display } from '@/features/marketing/landing/kit/type';
+import { paint } from '@/features/marketing/landing/palette';
 import { formatCents } from '@/lib/money';
 import { calculate, CALCULATOR_LIMITS, parseDollars, parseUnits, validate } from '../calculator';
 import { youthContent as c } from '../content';
@@ -36,7 +38,7 @@ export function FundraisingCalculator() {
 
   return (
     <Wrap aria-labelledby={titleId}>
-      <H2 id={titleId}>{c.calculatorTitle}</H2>
+      <H3 id={titleId}>{c.calculatorTitle}</H3>
       <Label>Illustrative only</Label>
       <Grid>
         <Input label="Retail price per product ($)" inputMode="decimal" value={retail} onChange={(e) => setRetail(e.target.value)} />
@@ -59,11 +61,19 @@ export function FundraisingCalculator() {
             <span>Raised toward the goal (illustrative)</span>
             <strong className="tnum" data-testid="calc-total">{formatCents(r.totalRaisedCents)}</strong>
           </Total>
+          {/* Where each dollar of sales goes. The rows below carry the same figures in words. */}
+          {r.revenueCents > 0 ? (
+            <Split aria-hidden>
+              <i style={{ flexGrow: r.supplierCents, background: paint.sun }} />
+              <i style={{ flexGrow: r.commissionCents, background: paint.pink }} />
+              <i style={{ flexGrow: r.proceedsCents, background: paint.mint }} />
+            </Split>
+          ) : null}
           <Rows>
             <Row><span>Merchandise sales</span><b className="tnum">{formatCents(r.revenueCents)}</b></Row>
-            <Row><span>Repaid to the supplier</span><b className="tnum">− {formatCents(r.supplierCents)}</b></Row>
-            <Row><span>Proposed 1% commission (to the youth fund)</span><b className="tnum">− {formatCents(r.commissionCents)}</b></Row>
-            <Row><span>Sales proceeds toward the goal</span><b className="tnum">{formatCents(r.proceedsCents)}</b></Row>
+            <Row><span><Key style={{ background: paint.sun }} />Repaid to the supplier</span><b className="tnum">− {formatCents(r.supplierCents)}</b></Row>
+            <Row><span><Key style={{ background: paint.pink }} />Proposed 1% commission (to the youth fund)</span><b className="tnum">− {formatCents(r.commissionCents)}</b></Row>
+            <Row><span><Key style={{ background: paint.mint }} />Sales proceeds toward the goal</span><b className="tnum">{formatCents(r.proceedsCents)}</b></Row>
             <Row><span>Voluntary customer contributions</span><b className="tnum">+ {formatCents(r.contributionsCents)}</b></Row>
           </Rows>
         </Result>
@@ -75,90 +85,119 @@ export function FundraisingCalculator() {
 
 const Wrap = styled.section`
   display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
-  padding: ${({ theme }) => theme.space[5]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 1px solid ${({ theme }) => theme.color.line};
+  gap: 16px;
+  padding: 22px 18px;
+  border-radius: 28px;
+  background: ${paint.navy};
+  color: ${paint.white};
+  /* The fields keep the theme's own surface; only their labels sit on the navy. */
+  label {
+    color: ${paint.white};
+  }
+  label ~ p {
+    color: ${paint.mist};
+  }
+  ${({ theme }) => theme.media.sm} {
+    padding: 36px;
+  }
 `;
 
-const H2 = styled.h2`
-  font-family: ${({ theme }) => theme.typography.fontDisplay};
-  font-size: clamp(22px, 3.4vw, 28px);
+const H3 = styled.h3`
+  ${display}
+  font-size: clamp(28px, 7.6vw, 42px);
 `;
 
 const Label = styled.span`
   justify-self: start;
-  padding: 4px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: ${({ theme }) => theme.color.textPrimary};
-  background: ${({ theme }) => theme.color.surfaceRaised2};
-  border: 1px dashed ${({ theme }) => theme.color.line2};
+  font-size: 14px;
+  font-weight: 750;
+  color: ${paint.ink};
+  background: ${paint.sun};
 `;
 
 const Grid = styled.div`
   display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
+  gap: 14px;
   @media (min-width: 640px) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
   }
 `;
 
 const Result = styled.div`
   display: grid;
-  gap: ${({ theme }) => theme.space[2]}px;
+  gap: 16px;
 `;
 
 const Total = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  padding: ${({ theme }) => theme.space[3]}px ${({ theme }) => theme.space[4]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised2};
+  display: grid;
+  gap: 6px;
   span {
-    font-weight: 700;
+    font-size: 15px;
+    color: ${paint.mist};
   }
   strong {
-    font-family: ${({ theme }) => theme.typography.fontDisplay};
-    font-size: 30px;
-    color: ${({ theme }) => theme.color.accentPrimaryText};
+    ${display}
+    font-size: clamp(44px, 14vw, 84px);
+    overflow-wrap: anywhere;
   }
+`;
+
+const Split = styled.div`
+  display: flex;
+  gap: 3px;
+  height: 44px;
+  i {
+    flex: 0 0 3px;
+    border-radius: 6px;
+    transition: flex-grow 260ms ease-out;
+  }
+`;
+
+const Key = styled.i`
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 9px;
+  border-radius: 4px;
 `;
 
 const Rows = styled.div`
   display: grid;
-  gap: 6px;
-  margin: 0;
 `;
 
 const Row = styled.div`
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  align-items: baseline;
+  gap: 14px;
+  padding: 10px 0;
   font-size: 15px;
+  line-height: 1.35;
+  & + & {
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+  }
   span {
-    color: ${({ theme }) => theme.color.textSecondary};
     min-width: 0;
   }
   b {
     flex: none;
+    font-variant-numeric: tabular-nums;
   }
 `;
 
 const Problem = styled.p`
-  font-size: 14px;
-  color: ${({ theme }) => theme.color.statusDangerText};
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: ${paint.white};
+  color: ${paint.ink};
+  font-size: 15px;
 `;
 
 const Note = styled.p`
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
-  color: ${({ theme }) => theme.color.textSecondary};
+  color: ${paint.mist};
 `;

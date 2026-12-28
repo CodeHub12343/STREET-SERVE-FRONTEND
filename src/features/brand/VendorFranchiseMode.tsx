@@ -1,40 +1,29 @@
 'use client';
 
 /**
- * ═══ 2026-10-28 — Vendor "Franchise Mode" guided page. ═══
+ * Franchise Mode: one page where an owner turns their business into a brand, adds the people who
+ * drive its other trucks, decides how each sale is shared, and can undo all of it.
  *
- * One screen the business owner opens to turn their single-truck profile into a multi-truck
- * brand AND set it up with a partner, without navigating away. The page progresses through
- * three visible steps:
- *
- *   1. Enable Franchise Mode (one click converts the business into a brand).
- *   2. Invite an operator (email + truck name; sends an invite immediately).
- *   3. Choose how money flows (pooled or per-operator split).
- *
- * Each step unlocks when the previous one is done. The whole flow is self-serve — no admin,
- * no delays, no page jumps. A link to the richer brand overview sits at the bottom for owners
- * who want more detail.
+ * An invite is only emailed when an email provider is installed, so every pending invite also shows
+ * its link for the owner to pass on.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import styled from 'styled-components';
 import Link from 'next/link';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  HeartHandshake,
-  Power,
-  Rocket,
-  Send,
-  Store,
-  Trash2,
-  Users,
-} from 'lucide-react';
+import { ChevronRight, Copy, Share2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { Banner } from '@/components/feedback/Banner';
 import { Button } from '@/components/primitives/Button';
 import { Input } from '@/components/primitives/Input';
+import { Select } from '@/components/primitives/Select';
 import { Skeleton } from '@/components/feedback/Skeleton';
 import { useToast } from '@/components/feedback/ToastProvider';
+import { useTravel } from '@/features/marketing/landing/kit/page';
+import { display } from '@/features/marketing/landing/kit/type';
+import { paint, shade } from '@/features/marketing/landing/palette';
+import { Big, BigButton, bleed, Mid, NavyBand, Page, Sheet, Small, Stack, Text } from '@/features/transport/components/parts';
+import { formatCents } from '@/lib/money';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { AppApiError } from '@/lib/api/errors';
@@ -62,7 +51,7 @@ interface BrandInvite {
   inviteeEmail: string;
   role: 'manager' | 'operator';
   status: 'pending' | 'accepted' | 'revoked' | 'expired';
-  invitedBy: string;
+  acceptUrl: string | null;
   expiresAt: string;
   acceptedAt: string | null;
   createdAt: string | null;
@@ -73,8 +62,10 @@ interface Overview {
   businesses: { id: string; name: string; status: string }[];
   operators: { operatorId: string; displayName: string; businessId: string }[];
   pendingInvites: { id: string; inviteeEmail: string; role: string; expiresAt: string }[];
-  policy: { mode: 'pooled' | 'per_operator'; splits: { operatorId: string; shareBps: number }[] };
+  policy: { mode: 'pooled' | 'per_operator'; ownerShareBps: number; splits: { operatorId: string; shareBps: number }[] };
 }
+
+const SALE_CENTS = 2000;
 
 export function VendorFranchiseMode() {
   const qc = useQueryClient();
@@ -115,11 +106,15 @@ export function VendorFranchiseMode() {
 
   // Step 3 — policy choice
   const [policyMode, setPolicyMode] = useState<'pooled' | 'per_operator'>('pooled');
-  const [sharePercent, setSharePercent] = useState(50); // Owner's share %; the rest split evenly across operators
+  const [sharePercent, setSharePercent] = useState(50);
 
+  const savedMode = overview.data?.policy.mode;
+  const savedOwnerBps = overview.data?.policy.ownerShareBps;
   useEffect(() => {
-    if (overview.data?.policy.mode) setPolicyMode(overview.data.policy.mode);
-  }, [overview.data?.policy.mode]);
+    if (!savedMode) return;
+    setPolicyMode(savedMode);
+    if (savedMode === 'per_operator') setSharePercent(Math.round((savedOwnerBps ?? 0) / 100));
+  }, [savedMode, savedOwnerBps]);
 
   const businesses = overview.data?.businesses ?? [];
   const effectiveSeatBiz =
@@ -142,7 +137,7 @@ export function VendorFranchiseMode() {
 
   const sendInvite = useMutation({
     mutationFn: () =>
-      api.post(endpoints.brandInvites(brandId!), {
+      api.post<{ emailed: boolean }>(endpoints.brandInvites(brandId!), {
         inviteeEmail: inviteEmail.trim(),
         role: 'operator',
         seatOperator: {
@@ -150,8 +145,8 @@ export function VendorFranchiseMode() {
           displayName: truckName.trim(),
         },
       }),
-    onSuccess: () => {
-      show('Invite sent. They’ll get an email with a link to join.', 'success');
+    onSuccess: ({ emailed }) => {
+      show(emailed ? 'Invite emailed.' : 'Invite ready. Send them the link below.', 'success');
       setInviteEmail('');
       setTruckName('');
       void qc.invalidateQueries({ queryKey: ['brand', brandId, 'invites'] });
@@ -169,6 +164,17 @@ export function VendorFranchiseMode() {
     },
     onError: (err) =>
       show(err instanceof AppApiError ? err.message : 'Could not revoke invite.', 'danger'),
+  });
+
+  const retire = useMutation({
+    mutationFn: (operatorId: string) => api.post(endpoints.myBrandOperatorRetire(operatorId), {}),
+    onSuccess: () => {
+      show('Truck retired.', 'success');
+      void qc.invalidateQueries({ queryKey: ['brand', brandId, 'overview'] });
+      void qc.invalidateQueries({ queryKey: ['me', 'brand-memberships'] });
+    },
+    onError: (err) =>
+      show(err instanceof AppApiError ? err.message : 'Could not retire that truck.', 'danger'),
   });
 
   const disableFranchise = useMutation({
@@ -195,26 +201,22 @@ export function VendorFranchiseMode() {
           splits: [],
         });
       }
-      /** Owner share + even split of the remainder across operators. */
-      const ownerShare = Math.max(0, Math.min(100, sharePercent));
-      const opShare = operators.length > 0 ? (100 - ownerShare) / operators.length : 0;
-      const splits = operators.map((op) => ({
+      /** The owner's part, then an even split of the rest; the last truck absorbs the rounding. */
+      const ownerShareBps = sharePercent * 100;
+      const each = Math.floor((10000 - ownerShareBps) / operators.length);
+      const splits = operators.map((op, i) => ({
         operatorId: op.operatorId,
-        shareBps: Math.round(opShare * 100),
+        shareBps:
+          i === operators.length - 1 ? 10000 - ownerShareBps - each * (operators.length - 1) : each,
       }));
-      // Last leg absorbs rounding so splits sum to 10000.
-      const sum = splits.reduce((s, l) => s + l.shareBps, 0);
-      const lastLeg = splits[splits.length - 1];
-      if (lastLeg) {
-        lastLeg.shareBps += 10000 - Math.round(ownerShare * 100) - sum;
-      }
       return api.put(endpoints.myBrandPayoutPolicy(brandId!), {
         mode: 'per_operator',
+        ownerShareBps,
         splits,
       });
     },
     onSuccess: () => {
-      show('Payout policy saved.', 'success');
+      show('Money split saved.', 'success');
       void qc.invalidateQueries({ queryKey: ['brand', brandId, 'overview'] });
     },
     onError: (err) =>
@@ -226,591 +228,519 @@ export function VendorFranchiseMode() {
     [invites.data],
   );
 
-  // ─── Render ─────────────────────────────────────────────────────────────────────────
-
   if (memberships.isLoading) {
     return (
       <Page>
-        <Skeleton $h="320px" $radius={16} />
+        <Skeleton $h="320px" $radius={24} />
       </Page>
+    );
+  }
+
+  if (memberships.isError) {
+    return (
+      <Banner tone="danger" action={<Button size="compact" onClick={() => void memberships.refetch()}>Retry</Button>}>
+        Franchise Mode couldn’t load.
+      </Banner>
     );
   }
 
   if (!businessId || !biz) {
     return (
       <Page>
-        <Header>
-          <Rocket size={22} aria-hidden />
-          <h1>Franchise Mode</h1>
-        </Header>
-        <Lede>
-          Franchise Mode turns an existing business into a brand with multiple trucks. You
-          don&apos;t have a business on this account yet — register one first, then come back
-          here. We&apos;ll walk you through adding partners and splitting payouts in two clicks.
-        </Lede>
-        <ActionGrid>
-          <ActionCard href="/vendor/register">
-            <Store size={16} aria-hidden /> Register a business
-          </ActionCard>
-        </ActionGrid>
+        <Big as="h1">Franchise Mode</Big>
+        <Text>
+          Franchise Mode puts several trucks under one name. You don’t have a business on this account yet, so
+          register one first.
+        </Text>
+        <NextLink href="/vendor/register">
+          Register a business <ChevronRight size={20} aria-hidden />
+        </NextLink>
       </Page>
     );
   }
 
-  const canSave = policyMode === 'pooled' || (overview.data?.operators?.length ?? 0) > 0;
+  const operators = overview.data?.operators ?? [];
+  const brandLabel = ownedBrand?.brandName ?? (brandName.trim() || biz.name);
+  const inSplit = new Set(overview.data?.policy.splits.map((x) => x.operatorId));
+  const leftOut = savedMode === 'per_operator' ? operators.filter((o) => !inSplit.has(o.operatorId)) : [];
 
   return (
     <Page>
-      <Header>
-        <Rocket size={22} aria-hidden />
-        <h1>Franchise Mode</h1>
-      </Header>
-      <Lede>
-        Run more than one truck under the same name. Add partners by email, split payouts
-        automatically, and keep one brand on the map. Three quick steps below.
-      </Lede>
+      <Hero>
+        <Big as="h1">{ownedBrand ? brandLabel : 'One name. More trucks.'}</Big>
+        <Text>
+          {ownedBrand
+            ? operators.length
+              ? `${operators.length} truck${operators.length === 1 ? '' : 's'} on the road with you.`
+              : 'Your brand is ready. Add the first person who’ll drive for you.'
+            : 'Put several trucks under one brand and invite the people who drive them. Each driver sees only their own truck.'}
+        </Text>
+        <Street
+          name={brandLabel}
+          trucks={
+            ownedBrand
+              ? [
+                  ...operators.map((o) => ({ key: o.operatorId, label: o.displayName, joined: true })),
+                  ...pendingInvites.map((v) => ({ key: v.id, label: 'Invited', joined: false })),
+                ]
+              : []
+          }
+        />
+      </Hero>
 
-      {/* ─── Step 1 — Enable ─────────────────────────────────────────────── */}
-      <StepCard $done={Boolean(ownedBrand)}>
-        <StepHead>
-          <StepNumber $done={Boolean(ownedBrand)}>
-            {ownedBrand ? <CheckCircle2 size={16} /> : '1'}
-          </StepNumber>
-          <StepTitle>Enable Franchise Mode</StepTitle>
-        </StepHead>
-        {!ownedBrand ? (
-          <>
-            <StepBody>
-              Instantly turn <strong>{biz.name}</strong> into a brand. Your orders, reviews,
-              followers, and Stripe account carry over.
-            </StepBody>
+      {!ownedBrand ? (
+        <Stack as="section" $gap={16} aria-labelledby="on-h">
+          <Mid id="on-h">Turn it on</Mid>
+          <Text>Your orders, reviews, followers and payout account stay with {biz.name}.</Text>
+          <Input
+            label="Brand name (optional)"
+            hint={`We’ll use “${biz.name}” if you leave this blank.`}
+            placeholder={biz.name}
+            value={brandName}
+            onChange={(e) => setBrandName(e.target.value)}
+          />
+          <BigButton type="button" disabled={enable.isPending} onClick={() => enable.mutate()}>
+            {enable.isPending ? 'Turning on…' : 'Turn on Franchise Mode'}
+          </BigButton>
+        </Stack>
+      ) : overview.isError ? (
+        <Banner tone="danger" action={<Button size="compact" onClick={() => void overview.refetch()}>Retry</Button>}>
+          Your trucks couldn’t load.
+        </Banner>
+      ) : (
+        <>
+          {operators.length ? (
+            <Stack as="section" $gap={14} aria-labelledby="trucks-h">
+              <Mid id="trucks-h">On the road</Mid>
+              <Rows>
+                {operators.map((o) => (
+                  <li key={o.operatorId}>
+                    <strong>{o.displayName}</strong>
+                    <Button
+                      variant="secondary"
+                      disabled={retire.isPending}
+                      aria-label={`Retire ${o.displayName}`}
+                      onClick={() => {
+                        if (window.confirm(`Retire ${o.displayName}? Its driver loses access to your brand.`)) {
+                          retire.mutate(o.operatorId);
+                        }
+                      }}
+                    >
+                      Retire
+                    </Button>
+                  </li>
+                ))}
+              </Rows>
+            </Stack>
+          ) : null}
+
+          <Sheet aria-labelledby="invite-h">
+            <Mid id="invite-h">Add a driver</Mid>
+            <Text>They open the link, sign in with this email, and get a dashboard for their truck.</Text>
             <Input
-              label="Brand name (optional)"
-              hint={`We’ll use "${biz.name}" if you leave this blank.`}
-              placeholder={biz.name}
-              value={brandName}
-              onChange={(e) => setBrandName(e.target.value)}
+              label="Driver’s email"
+              type="email"
+              autoComplete="off"
+              value={inviteEmail}
+              onChange={(e) => setInviteEmail(e.target.value)}
             />
-            <Button fullWidth loading={enable.isPending} onClick={() => enable.mutate()}>
-              Enable Franchise Mode
-            </Button>
-          </>
-        ) : (
-          <StepDone>
-            <strong>{ownedBrand.brandName}</strong> is live.
-          </StepDone>
-        )}
-      </StepCard>
-
-      {/* ─── Step 2 — Invite a partner ───────────────────────────────────── */}
-      <StepCard $done={Boolean(ownedBrand) && pendingInvites.length === 0 && (overview.data?.operators?.length ?? 0) > 0} $disabled={!ownedBrand}>
-        <StepHead>
-          <StepNumber $done={Boolean(ownedBrand) && (overview.data?.operators?.length ?? 0) > 0}>
-            {ownedBrand && (overview.data?.operators?.length ?? 0) > 0 ? (
-              <CheckCircle2 size={16} />
-            ) : (
-              '2'
-            )}
-          </StepNumber>
-          <StepTitle>Invite a partner to drive a truck</StepTitle>
-        </StepHead>
-
-        {!ownedBrand ? (
-          <StepHint>Enable Franchise Mode above to unlock this step.</StepHint>
-        ) : (
-          <>
-            <StepBody>
-              Enter your partner&apos;s email. They&apos;ll get a link, sign in, and land on
-              their own dashboard — scoped to just their truck. No admin step, no waiting.
-            </StepBody>
-            <Fields>
-              <Input
-                label="Partner's email"
-                type="email"
-                value={inviteEmail}
-                onChange={(e) => setInviteEmail(e.target.value)}
+            <Input
+              label="Truck name (shown on the map)"
+              placeholder="North truck"
+              value={truckName}
+              onChange={(e) => setTruckName(e.target.value)}
+            />
+            {businesses.length > 1 ? (
+              <Select
+                label="Which business are they driving for?"
+                value={effectiveSeatBiz}
+                onChange={(e) => setSeatBusinessId(e.target.value)}
+                options={businesses.map((b) => ({ value: b.id, label: b.name }))}
               />
-              <Input
-                label="Truck name (shown on the map)"
-                placeholder="North truck"
-                value={truckName}
-                onChange={(e) => setTruckName(e.target.value)}
-              />
-              {businesses.length > 1 ? (
-                <SelectRow>
-                  <SelectLabel>Which business are they driving for?</SelectLabel>
-                  <Select
-                    value={effectiveSeatBiz}
-                    onChange={(e) => setSeatBusinessId(e.target.value)}
-                  >
-                    {businesses.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </Select>
-                </SelectRow>
-              ) : null}
-            </Fields>
-            <Button
-              fullWidth
+            ) : null}
+            <BigButton
+              type="button"
               disabled={
+                sendInvite.isPending ||
                 !/.+@.+\..+/.test(inviteEmail.trim()) ||
-                truckName.trim().length < 1 ||
+                !truckName.trim() ||
                 !effectiveSeatBiz
               }
-              loading={sendInvite.isPending}
               onClick={() => sendInvite.mutate()}
             >
-              <Send size={14} aria-hidden /> Send invite
-            </Button>
+              {sendInvite.isPending ? 'Creating…' : 'Create invite'}
+            </BigButton>
+          </Sheet>
 
-            {pendingInvites.length > 0 ? (
-              <PendingList>
-                <PendingHead>
-                  <Users size={13} aria-hidden /> Pending invites
-                </PendingHead>
-                {pendingInvites.map((inv) => (
-                  <PendingRow key={inv.id}>
-                    <span>{inv.inviteeEmail}</span>
-                    <RevokeBtn
-                      type="button"
-                      onClick={() => revoke.mutate(inv.id)}
-                      disabled={revoke.isPending}
-                    >
-                      <Trash2 size={12} aria-hidden /> Revoke
-                    </RevokeBtn>
-                  </PendingRow>
-                ))}
-              </PendingList>
-            ) : null}
+          {pendingInvites.length ? (
+            <Stack as="section" $gap={14} aria-labelledby="waiting-h">
+              <Mid id="waiting-h">Waiting to join</Mid>
+              {pendingInvites.map((inv) => (
+                <InvitePass key={inv.id} invite={inv} brand={brandLabel} busy={revoke.isPending} onRevoke={() => revoke.mutate(inv.id)} />
+              ))}
+            </Stack>
+          ) : null}
 
-            {(overview.data?.operators?.length ?? 0) > 0 ? (
-              <ActiveList>
-                <PendingHead>
-                  <HeartHandshake size={13} aria-hidden /> Active trucks
-                </PendingHead>
-                {overview.data!.operators.map((op) => (
-                  <ActiveRow key={op.operatorId}>{op.displayName}</ActiveRow>
-                ))}
-              </ActiveList>
-            ) : null}
-          </>
-        )}
-      </StepCard>
-
-      {/* ─── Step 3 — Payout policy ──────────────────────────────────────── */}
-      <StepCard $disabled={!ownedBrand}>
-        <StepHead>
-          <StepNumber $done={false}>3</StepNumber>
-          <StepTitle>Choose how money flows</StepTitle>
-        </StepHead>
-
-        {!ownedBrand ? (
-          <StepHint>Enable Franchise Mode above to unlock this step.</StepHint>
-        ) : (
-          <>
-            <PolicyRow role="radiogroup" aria-label="Payout policy">
-              <PolicyChip
-                type="button"
-                role="radio"
-                aria-checked={policyMode === 'pooled'}
-                $selected={policyMode === 'pooled'}
-                onClick={() => setPolicyMode('pooled')}
-              >
-                <strong>Pooled</strong>
-                <small>Every sale lands in your Stripe account. Simple.</small>
-              </PolicyChip>
-              <PolicyChip
-                type="button"
-                role="radio"
-                aria-checked={policyMode === 'per_operator'}
-                $selected={policyMode === 'per_operator'}
-                onClick={() => setPolicyMode('per_operator')}
-              >
-                <strong>Split per operator</strong>
-                <small>Each sale splits between you and the drivers.</small>
-              </PolicyChip>
-            </PolicyRow>
+          <Stack as="section" $gap={16} aria-labelledby="money-h">
+            <Mid id="money-h">Who gets what</Mid>
+            <Modes role="radiogroup" aria-label="How sales are paid out">
+              <button type="button" role="radio" aria-checked={policyMode === 'pooled'} onClick={() => setPolicyMode('pooled')}>
+                <strong>All to you</strong>
+                <span>You pay your drivers yourself.</span>
+              </button>
+              <button type="button" role="radio" aria-checked={policyMode === 'per_operator'} onClick={() => setPolicyMode('per_operator')}>
+                <strong>Split every sale</strong>
+                <span>Each part goes straight to its owner.</span>
+              </button>
+            </Modes>
 
             {policyMode === 'per_operator' ? (
-              <SplitBox>
-                <SplitLabel>Your share</SplitLabel>
-                <SplitRange>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={sharePercent}
-                    onChange={(e) => setSharePercent(Number(e.target.value))}
-                  />
-                  <SplitValue className="tnum">{sharePercent}%</SplitValue>
-                </SplitRange>
-                <SplitHint>
-                  Operators split the remaining <strong>{100 - sharePercent}%</strong> evenly.
-                  You can fine-tune each operator&apos;s share later from the brand overview.
-                </SplitHint>
-              </SplitBox>
+              operators.length ? (
+                <>
+                  <Slice>
+                    <div style={{ flexGrow: sharePercent, background: paint.brick, color: paint.white }}>
+                      {sharePercent > 0 ? <b className="tnum">{sharePercent}%</b> : null}
+                    </div>
+                    <div style={{ flexGrow: 100 - sharePercent, background: paint.sun, color: paint.ink }}>
+                      <b className="tnum">{100 - sharePercent}%</b>
+                    </div>
+                  </Slice>
+                  <Range>
+                    <span>Your share</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={95}
+                      step={5}
+                      value={sharePercent}
+                      aria-valuetext={`${sharePercent}%`}
+                      onChange={(e) => setSharePercent(Number(e.target.value))}
+                    />
+                  </Range>
+                  <Text>
+                    From {formatCents(SALE_CENTS)} left after fees, you’d get{' '}
+                    {formatCents((SALE_CENTS * sharePercent) / 100)} and{' '}
+                    {operators.length === 1 ? operators[0]!.displayName : `each of ${operators.length} trucks`} would get{' '}
+                    {formatCents(Math.floor((SALE_CENTS * (100 - sharePercent)) / 100 / operators.length))}.
+                  </Text>
+                  <Small>A part goes to you instead if a driver hasn’t set up payouts yet.</Small>
+                </>
+              ) : (
+                <Text>You can split sales once a driver has joined.</Text>
+              )
             ) : null}
-
-            <Button
-              fullWidth
-              disabled={!canSave}
-              loading={savePolicy.isPending}
+            {leftOut.length ? (
+              <Banner tone="warning">
+                {leftOut.map((o) => o.displayName).join(', ')} joined after you set the split and gets nothing yet.
+                Save again to include {leftOut.length === 1 ? 'it' : 'them'}.
+              </Banner>
+            ) : null}
+            <BigButton
+              type="button"
+              disabled={savePolicy.isPending || !overview.data || (policyMode === 'per_operator' && !operators.length)}
               onClick={() => savePolicy.mutate()}
             >
-              Save payout policy
-            </Button>
-          </>
-        )}
-      </StepCard>
+              {savePolicy.isPending ? 'Saving…' : 'Save the split'}
+            </BigButton>
+          </Stack>
 
-      {ownedBrand ? (
-        <>
-          <ActionGrid>
-            <ActionCard href={`/brand/${ownedBrand.brandId}/overview`}>
-              <Store size={16} aria-hidden /> Open full brand overview
-            </ActionCard>
-            <ActionCard href={`/brand/${ownedBrand.brandId}/members`}>
-              <Users size={16} aria-hidden /> Member settings
-            </ActionCard>
-          </ActionGrid>
+          <nav aria-label="More for your brand">
+            <NextLink href={`/brand/${ownedBrand.brandId}/overview`}>
+              Brand overview and earnings <ChevronRight size={20} aria-hidden />
+            </NextLink>
+            <NextLink href={`/brand/${ownedBrand.brandId}/members`}>
+              Members and roles <ChevronRight size={20} aria-hidden />
+            </NextLink>
+          </nav>
 
-          {/*
-            Danger Zone — self-serve reversal. Deliberately styled apart from the three
-            happy-path steps so a mis-tap doesn't land here. The server enforces the real
-            guards (active operators / pending invites block the delete), but we hint at
-            them in the copy so the owner knows what to clean up first.
-          */}
-          <DangerZone>
-            <DangerHead>
-              <AlertTriangle size={16} aria-hidden /> Danger zone
-            </DangerHead>
-            <DangerBody>
-              Turning Franchise Mode off deletes the brand and goes back to a normal single-truck
-              profile. Your business, orders, reviews, and followers all stay. Retire any active
-              operators and revoke any pending invites first — the server will refuse otherwise.
-            </DangerBody>
-            <DangerBtn
-              type="button"
-              disabled={disableFranchise.isPending}
+          <Off aria-labelledby="off-h">
+            <h2 id="off-h">Turn off Franchise Mode</h2>
+            <Text>
+              This deletes the brand and takes you back to a single truck. Your business, orders, reviews and
+              followers stay.
+            </Text>
+            {operators.length || pendingInvites.length ? (
+              <Text>
+                First{' '}
+                {[
+                  operators.length ? `retire ${operators.length} truck${operators.length === 1 ? '' : 's'}` : '',
+                  pendingInvites.length
+                    ? `cancel ${pendingInvites.length} invite${pendingInvites.length === 1 ? '' : 's'}`
+                    : '',
+                ]
+                  .filter(Boolean)
+                  .join(' and ')}
+                .
+              </Text>
+            ) : null}
+            <Button
+              variant="secondary"
+              disabled={disableFranchise.isPending || !overview.data || operators.length + pendingInvites.length > 0}
               onClick={() => {
-                if (
-                  window.confirm(
-                    `Turn off Franchise Mode for ${ownedBrand.brandName}? This deletes the brand. Your business and its data stay.`,
-                  )
-                ) {
+                if (window.confirm(`Turn off Franchise Mode for ${ownedBrand.brandName}? This deletes the brand.`)) {
                   disableFranchise.mutate();
                 }
               }}
             >
-              <Power size={14} aria-hidden /> Disable Franchise Mode
-            </DangerBtn>
-          </DangerZone>
+              Turn off
+            </Button>
+          </Off>
         </>
-      ) : null}
+      )}
     </Page>
   );
 }
 
-const Page = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.space[4]}px;
-  max-width: 760px;
-  margin: 0 auto;
-  padding: ${({ theme }) => theme.space[6]}px ${({ theme }) => theme.space[5]}px
-    ${({ theme }) => theme.space[7]}px;
-`;
+/** The convoy: your truck in front, then every truck in the brand. It pulls in as it scrolls into view. */
+function Street({ name, trucks }: { name: string; trucks: { key: string; label: string; joined: boolean }[] }) {
+  const ref = useTravel<HTMLDivElement>('--in', 0.9);
+  const shown = [{ key: 'lead', label: name, joined: true }, ...trucks].slice(0, 4);
+  return (
+    <Road ref={ref} aria-hidden data-count={shown.length}>
+      {shown.map((t, i) => (
+        <Parked key={t.key} style={{ '--i': i } as React.CSSProperties}>
+          <TruckSide label={t.label} color={i === 0 ? paint.brick : '#e9edf4'} ink={i === 0 ? paint.white : paint.ink} joined={t.joined} />
+        </Parked>
+      ))}
+    </Road>
+  );
+}
 
-const Header = styled.header`
-  display: flex;
-  align-items: center;
-  gap: ${({ theme }) => theme.space[2]}px;
-  h1 {
-    font-family: ${({ theme }) => theme.typography.fontDisplay};
-    font-size: 26px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
+function TruckSide({ label, color, ink, joined }: { label: string; color: string; ink: string; joined: boolean }) {
+  const text = label.length > 16 ? `${label.slice(0, 15)}…` : label;
+  return (
+    <svg viewBox="0 0 300 160" style={{ opacity: joined ? 1 : 0.45 }}>
+      <ellipse cx="150" cy="148" rx="140" ry="8" fill="#000" opacity="0.35" />
+      <path d="M12 22a8 8 0 0 1 8-8h186a8 8 0 0 1 8 8v106H12z" fill={color} />
+      <path d="M12 104h202v24H12z" fill={shade(color, -0.22)} />
+      <path d="M214 42h36c6 0 10 3 13 8l18 32c5 2 9 6 9 13v33h-76z" fill={shade(color, -0.1)} />
+      <path d="M224 52h24c4 0 6 2 8 5l14 26h-46z" fill="#22314f" />
+      <path d="M224 52h16l-10 31h-6z" fill="#4d6390" />
+      <rect x="34" y="34" width="112" height="38" rx="3" fill="#2b1c12" />
+      <path d="M34 34h112v14H34z" fill="#ffdf9a" opacity="0.85" />
+      <path d="M28 30h124l8 14H20z" fill={shade(color, 0.35)} />
+      <path d="M30 72h120v6H30z" fill="#c5ccd8" />
+      <text x="113" y="98" textAnchor="middle" fontSize="19" fontWeight="800" fill={ink}>
+        {text}
+      </text>
+      <rect x="284" y="104" width="8" height="10" rx="2" fill="#ffe9a8" />
+      <rect x="8" y="124" width="284" height="7" rx="2" fill="#1a1d26" />
+      {[64, 244].map((x) => (
+        <g key={x}>
+          <circle cx={x} cy="130" r="20" fill="#14161c" />
+          <circle cx={x} cy="130" r="10" fill="#aab3c2" />
+          <circle cx={x} cy="130" r="4" fill="#5a6272" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function InvitePass({ invite, brand, busy, onRevoke }: { invite: BrandInvite; brand: string; busy: boolean; onRevoke: () => void }) {
+  const { show } = useToast();
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => setCanShare(typeof navigator.share === 'function'), []);
+  const url = invite.acceptUrl
+    ? new URL(invite.acceptUrl, typeof window === 'undefined' ? 'https://streetserves.com' : window.location.origin).toString()
+    : null;
+  return (
+    <Sheet as="article" aria-label={`Invite for ${invite.inviteeEmail}`}>
+      <div>
+        <Email>{invite.inviteeEmail}</Email>
+        <Small>
+          Works until {new Date(invite.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, only
+          with this email.
+        </Small>
+      </div>
+      {url ? <Url data-testid="invite-link">{url}</Url> : null}
+      <Actions>
+        {url && canShare ? (
+          <Button
+            onClick={() =>
+              void navigator.share({ title: `Join ${brand} on StreetServes`, url }).catch(() => undefined)
+            }
+          >
+            <Share2 size={18} aria-hidden /> Send link
+          </Button>
+        ) : null}
+        {url ? (
+          <Button
+            variant="secondary"
+            onClick={() =>
+              void navigator.clipboard.writeText(url).then(
+                () => show('Invite link copied.', 'success'),
+                () => show('Couldn’t copy. Press and hold the link instead.', 'warning'),
+              )
+            }
+          >
+            <Copy size={18} aria-hidden /> Copy link
+          </Button>
+        ) : null}
+        <Button variant="tertiary" disabled={busy} onClick={onRevoke}>
+          Cancel invite
+        </Button>
+      </Actions>
+    </Sheet>
+  );
+}
+
+const Hero = styled(NavyBand)`
+  padding-bottom: 0;
+  overflow: clip;
+`;
+/** Trucks stand on one road, the lead truck largest and nearest. */
+const Road = styled.div`
+  ${bleed}
+  position: relative;
+  height: 250px;
+  margin-top: 8px;
+  background: linear-gradient(transparent 62%, #2a3040 62%, #1c212d);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 22px;
+    height: 5px;
+    background: repeating-linear-gradient(90deg, ${paint.sun} 0 34px, transparent 34px 62px);
+    transform: translateX(calc(var(--in, 1) * -62px));
   }
 `;
-
-const Lede = styled.p`
-  font-size: 15px;
-  line-height: 1.6;
-  color: ${({ theme }) => theme.color.textSecondary};
+const Parked = styled.div`
+  position: absolute;
+  bottom: calc(26px + var(--i) * 30px);
+  left: calc(3% + var(--i) * 27%);
+  z-index: calc(9 - var(--i));
+  width: calc(248px - var(--i) * 38px);
+  transform: translateX(calc((1 - var(--in, 1)) * (120px + var(--i) * 90px)));
 `;
-
-const StepCard = styled.section<{ $done?: boolean; $disabled?: boolean }>`
-  display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
-  padding: ${({ theme }) => theme.space[4]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 1.5px solid
-    ${({ theme, $done }) => ($done ? theme.color.statusLive : theme.color.line)};
-  opacity: ${({ $disabled }) => ($disabled ? 0.6 : 1)};
-`;
-
-const StepHead = styled.div`
-  display: flex;
-  align-items: center;
-  gap: ${({ theme }) => theme.space[2]}px;
-`;
-
-const StepNumber = styled.span<{ $done: boolean }>`
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: ${({ theme, $done }) =>
-    $done ? theme.color.statusLive : theme.color.accentPrimary};
-  color: #fff;
-  font-weight: 800;
-  font-size: 13px;
-`;
-
-const StepTitle = styled.p`
-  font-family: ${({ theme }) => theme.typography.fontDisplay};
-  font-size: 17px;
-  font-weight: 800;
-`;
-
-const StepBody = styled.p`
-  font-size: 14px;
-  line-height: 1.55;
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
-
-const StepDone = styled.p`
-  font-size: 14px;
-  color: ${({ theme }) => theme.color.textPrimary};
-`;
-
-const StepHint = styled.p`
-  font-size: 13px;
-  color: ${({ theme }) => theme.color.textTertiary};
-`;
-
-const Fields = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
-`;
-
-const SelectRow = styled.div`
-  display: grid;
-  gap: 4px;
-`;
-
-const SelectLabel = styled.span`
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: ${({ theme }) => theme.color.textTertiary};
-`;
-
-const Select = styled.select`
-  padding: 12px 14px;
-  border-radius: ${({ theme }) => theme.radius.control}px;
-  border: 1px solid ${({ theme }) => theme.color.line};
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  font-size: 14px;
-`;
-
-const PendingList = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.space[2]}px;
-`;
-
-const PendingHead = styled.p`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: ${({ theme }) => theme.color.textTertiary};
-`;
-
-const PendingRow = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: ${({ theme }) => theme.space[2]}px;
-  padding: 8px 12px;
-  border-radius: ${({ theme }) => theme.radius.control}px;
-  background: ${({ theme }) => theme.color.surfaceRaised2};
-  font-size: 13.5px;
-`;
-
-const RevokeBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: ${({ theme }) => theme.radius.pill}px;
-  background: transparent;
-  border: 1px solid ${({ theme }) => theme.color.line};
-  color: ${({ theme }) => theme.color.textSecondary};
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  &:disabled {
-    opacity: 0.5;
-    cursor: wait;
+const Rows = styled.ul`
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 68px;
   }
-`;
-
-const ActiveList = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.space[2]}px;
-`;
-
-const ActiveRow = styled.div`
-  padding: 8px 12px;
-  border-radius: ${({ theme }) => theme.radius.control}px;
-  background: ${({ theme }) =>
-    `color-mix(in srgb, ${theme.color.statusLive} 10%, ${theme.color.surfaceRaised})`};
-  font-size: 13.5px;
-  font-weight: 700;
-`;
-
-const PolicyRow = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.space[2]}px;
-  ${({ theme }) => theme.media.md} {
-    grid-template-columns: 1fr 1fr;
+  li + li {
+    border-top: 1px solid ${({ theme }) => theme.color.line2};
   }
-`;
-
-const PolicyChip = styled.button<{ $selected: boolean }>`
-  display: grid;
-  gap: 4px;
-  padding: ${({ theme }) => theme.space[3]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  text-align: left;
-  cursor: pointer;
-  background: ${({ theme, $selected }) =>
-    $selected ? theme.color.surfaceRaised2 : theme.color.surfaceRaised};
-  border: 1.5px solid
-    ${({ theme, $selected }) => ($selected ? theme.color.accentPrimary : theme.color.line)};
   strong {
-    font-size: 14px;
-  }
-  small {
-    font-size: 12.5px;
-    color: ${({ theme }) => theme.color.textSecondary};
+    ${display}
+    font-size: 24px;
+    overflow-wrap: anywhere;
   }
 `;
-
-const SplitBox = styled.div`
+const Email = styled.h3`
+  font-size: 18px;
+  overflow-wrap: anywhere;
+`;
+const Url = styled.p`
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: ${({ theme }) => theme.color.line};
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  user-select: all;
+`;
+const Actions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+`;
+const Modes = styled.div`
   display: grid;
-  gap: ${({ theme }) => theme.space[2]}px;
-  padding: ${({ theme }) => theme.space[3]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised2};
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  button {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    min-height: 112px;
+    padding: 16px;
+    border: 0;
+    border-radius: 20px;
+    background: ${({ theme }) => theme.color.line};
+    color: ${({ theme }) => theme.color.textPrimary};
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 160ms ${({ theme }) => theme.motion.easeOut};
+  }
+  strong {
+    ${display}
+    font-size: 21px;
+    line-height: 1.1;
+  }
+  span {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  button[aria-checked='true'] {
+    background: ${paint.brick};
+    color: ${paint.white};
+    transform: translateY(-3px);
+    box-shadow: 0 5px 0 #7f2806;
+  }
+  button:focus-visible {
+    outline: 3px solid ${({ theme }) => theme.color.textPrimary};
+    outline-offset: 2px;
+  }
 `;
-
-const SplitLabel = styled.span`
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: ${({ theme }) => theme.color.textTertiary};
+/** One sale, cut where the slider is. */
+const Slice = styled.div`
+  display: flex;
+  gap: 4px;
+  height: 104px;
+  border-radius: 20px;
+  overflow: hidden;
+  div {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    flex-basis: 0;
+    overflow: hidden;
+    transition: flex-grow 200ms ${({ theme }) => theme.motion.easeOut};
+  }
+  b {
+    ${display}
+    font-size: 32px;
+  }
 `;
-
-const SplitRange = styled.div`
+const Range = styled.label`
+  display: grid;
+  gap: 4px;
+  font-size: 16px;
+  font-weight: 650;
+  input {
+    width: 100%;
+    height: 48px;
+    accent-color: ${paint.brick};
+    cursor: pointer;
+  }
+`;
+const NextLink = styled(Link)`
   display: flex;
   align-items: center;
-  gap: ${({ theme }) => theme.space[3]}px;
-  input[type='range'] {
-    flex: 1;
-  }
-`;
-
-const SplitValue = styled.span`
-  font-weight: 800;
-  font-size: 15px;
-`;
-
-const SplitHint = styled.p`
-  font-size: 12.5px;
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
-
-const ActionGrid = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
-  grid-template-columns: 1fr;
-  ${({ theme }) => theme.media.md} {
-    grid-template-columns: 1fr 1fr;
-  }
-`;
-
-const ActionCard = styled(Link)`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: ${({ theme }) => theme.space[4]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 1px solid ${({ theme }) => theme.color.line};
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  font-size: 18px;
+  font-weight: 700;
   color: ${({ theme }) => theme.color.textPrimary};
-  font-weight: 700;
-  font-size: 14px;
-  &:hover {
-    background: ${({ theme }) => theme.color.surfaceRaised2};
+  & + & {
+    border-top: 1px solid ${({ theme }) => theme.color.line2};
   }
 `;
-
-const DangerZone = styled.section`
+const Off = styled.section`
   display: grid;
-  gap: ${({ theme }) => theme.space[2]}px;
-  padding: ${({ theme }) => theme.space[4]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 1px dashed ${({ theme }) => theme.color.line2};
-  margin-top: ${({ theme }) => theme.space[3]}px;
-`;
-
-const DangerHead = styled.p`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
-
-const DangerBody = styled.p`
-  font-size: 13px;
-  line-height: 1.55;
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
-
-const DangerBtn = styled.button`
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: ${({ theme }) => theme.radius.pill}px;
-  background: transparent;
-  border: 1px solid ${({ theme }) => theme.color.line};
-  color: ${({ theme }) => theme.color.textSecondary};
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  &:hover {
-    background: ${({ theme }) => theme.color.surfaceRaised2};
-    color: ${({ theme }) => theme.color.textPrimary};
-  }
-  &:disabled {
-    opacity: 0.5;
-    cursor: wait;
+  justify-items: start;
+  gap: 12px;
+  padding: 24px 0;
+  border-top: 1px solid ${({ theme }) => theme.color.line2};
+  h2 {
+    font-size: 18px;
   }
 `;

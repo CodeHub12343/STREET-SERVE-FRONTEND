@@ -7,20 +7,26 @@
  * sponsor sales page (`/sponsor/ice-cream-giveaway`): this one is for the public, trucks and
  * sponsors alike, and every number on it is live.
  *
- * Order: what it is → four calls to action → live dashboard → dates → how it works → the road to
- * June 2027 → register → sponsor and truck panels → the disclaimer (from the backend, so the
- * wording the record-attempt ledger is built on and the wording shown are the same text).
+ * Order: what it is, with the pass to turn over → the ways to take part → live dashboard → dates →
+ * how it works → the road to June 2027 → register → sponsor and truck panels → the disclaimer (from
+ * the backend, so the wording the record-attempt ledger is built on and the wording shown are the
+ * same text). Built phone-first: full-width bands, one thumb-reachable action, vertical scroll only.
  */
 import Link from 'next/link';
 import { useState } from 'react';
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 import { ArrowRight, Building2, IceCream2, Trophy, Truck } from 'lucide-react';
 import { Skeleton } from '@/components/feedback/Skeleton';
+import { display, H2, Lede, pill, Wrap } from '@/features/marketing/landing/kit/type';
+import { paint } from '@/features/marketing/landing/palette';
 import { useCampaign } from '../campaigns.api';
 import { campaignContent as c, recordAttemptLine } from '../content';
 import { CampaignDashboard } from './CampaignDashboard';
 import { CampaignEvents } from './CampaignEvents';
+import { GiveawayBar } from './GiveawayBar';
+import { HowSteps } from './HowSteps';
 import { MilestoneTimeline } from './MilestoneTimeline';
+import { PassTicket } from './PassTicket';
 import { RegistrationForm } from './RegistrationForm';
 
 export const TRUCK_SIGNUP_HREF = '/vendor/ice-cream-giveaway';
@@ -33,7 +39,10 @@ export function GiveawayCampaignPage() {
 
   function openForm(challenge: boolean) {
     setFormMode((m) => ({ challenge, n: m.n + 1 }));
-    requestAnimationFrame(() => document.getElementById('register')?.scrollIntoView({ behavior: 'smooth' }));
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() =>
+      document.getElementById('register')?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }),
+    );
   }
 
   const data = campaign.data;
@@ -41,312 +50,359 @@ export function GiveawayCampaignPage() {
 
   return (
     <Page>
-      <Hero>
-        <Badge>
-          <IceCream2 size={16} aria-hidden />
-          {c.eyebrow}
-        </Badge>
-        <H1>{c.h1}</H1>
-        <Subtitle>{c.subtitle}</Subtitle>
-        <Lede>{c.positioning}</Lede>
-        <Body>{c.intro}</Body>
-        <Ctas>
-          <PrimaryBtn type="button" onClick={() => openForm(false)} disabled={Boolean(closed)}>
-            <IceCream2 size={18} aria-hidden /> {c.ctas.register}
-          </PrimaryBtn>
-          <SecondaryLink href={SPONSOR_HREF}>
-            <Building2 size={18} aria-hidden /> {c.ctas.sponsor}
-          </SecondaryLink>
-          <SecondaryLink href={TRUCK_SIGNUP_HREF}>
-            <Truck size={18} aria-hidden /> {c.ctas.truck}
-          </SecondaryLink>
-          <SecondaryBtn type="button" onClick={() => openForm(true)} disabled={Boolean(closed)}>
-            <Trophy size={18} aria-hidden /> {c.ctas.challenge}
-          </SecondaryBtn>
-        </Ctas>
-        {data ? <Status data-testid="record-attempt-status">{recordAttemptLine(data.recordAttempt)}</Status> : null}
-        {closed ? (
-          <Status role="status">
-            {data.status === 'paused'
-              ? 'Registration is paused for now. Check back soon.'
-              : 'This campaign has closed. Thank you to everyone who took part.'}
-          </Status>
-        ) : null}
+      <Hero id="giveaway-hero">
+        <HeroGrid>
+          <Words>
+            <Place>{c.eyebrow}</Place>
+            <H1>{c.h1}</H1>
+            <Positioning>{c.positioning}</Positioning>
+            <PrimaryBtn type="button" onClick={() => openForm(false)} disabled={Boolean(closed)}>
+              <IceCream2 size={20} aria-hidden /> {c.ctas.register}
+            </PrimaryBtn>
+            {closed ? (
+              <p role="status">
+                {data.status === 'paused'
+                  ? 'Registration is paused for now. Check back soon.'
+                  : 'This campaign has closed. Thank you to everyone who took part.'}
+              </p>
+            ) : null}
+          </Words>
+          <PassTicket />
+        </HeroGrid>
       </Hero>
 
-      <Section aria-labelledby="dash-title">
-        <H2 id="dash-title">{c.dashboardTitle}</H2>
-        <Support>{c.dashboardSupport}</Support>
-        <CampaignDashboard />
-      </Section>
+      <Ways aria-label="Other ways to take part">
+        <Wrap>
+          <Way as={Link} href={SPONSOR_HREF}>
+            <Building2 size={22} aria-hidden />
+            <span>{c.ctas.sponsor}</span>
+            <ArrowRight size={20} aria-hidden />
+          </Way>
+          <Way as={Link} href={TRUCK_SIGNUP_HREF}>
+            <Truck size={22} aria-hidden />
+            <span>{c.ctas.truck}</span>
+            <ArrowRight size={20} aria-hidden />
+          </Way>
+          <Way type="button" onClick={() => openForm(true)} disabled={Boolean(closed)}>
+            <Trophy size={22} aria-hidden />
+            <span>{c.ctas.challenge}</span>
+            <ArrowRight size={20} aria-hidden />
+          </Way>
+        </Wrap>
+      </Ways>
 
-      <Section aria-labelledby="events-title">
-        <H2 id="events-title">{c.eventsTitle}</H2>
-        <CampaignEvents />
-      </Section>
+      <Band aria-labelledby="dash-title">
+        <Wrap>
+          <Intro>
+            <H2 id="dash-title">{c.dashboardTitle}</H2>
+            <Lede>{c.dashboardSupport}</Lede>
+          </Intro>
+          <CampaignDashboard />
+        </Wrap>
+      </Band>
 
-      <Section aria-labelledby="how-title">
-        <H2 id="how-title">{c.howTitle}</H2>
-        <Steps>
-          {c.how.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </Steps>
-      </Section>
+      <Band aria-labelledby="events-title" $raised>
+        <Wrap>
+          <Intro>
+            <H2 id="events-title">{c.eventsTitle}</H2>
+          </Intro>
+          <CampaignEvents />
+        </Wrap>
+      </Band>
 
-      <Section aria-labelledby="road-title">
-        <H2 id="road-title">{c.roadTitle}</H2>
-        <Support>{c.roadSupport}</Support>
-        {campaign.isLoading ? <Skeleton $h="200px" $radius={16} /> : <MilestoneTimeline milestones={data?.milestones ?? []} />}
-      </Section>
+      <Band aria-labelledby="how-title">
+        <Wrap>
+          <Intro>
+            <H2 id="how-title">{c.howTitle}</H2>
+          </Intro>
+          <HowSteps steps={c.how} />
+        </Wrap>
+      </Band>
+
+      <Road aria-labelledby="road-title">
+        <Wrap>
+          <Intro>
+            <H2 id="road-title">{c.roadTitle}</H2>
+            <Lede>{c.roadSupport}</Lede>
+            {data ? (
+              <Status data-testid="record-attempt-status">{recordAttemptLine(data.recordAttempt)}</Status>
+            ) : null}
+          </Intro>
+          {campaign.isLoading ? (
+            <Skeleton $h="200px" $radius={16} />
+          ) : (
+            <MilestoneTimeline milestones={data?.milestones ?? []} />
+          )}
+        </Wrap>
+      </Road>
 
       {!closed ? (
-        <Section>
-          {data ? (
-            <RegistrationForm
-              key={formMode.n}
-              recordChallenge={formMode.challenge}
-              captchaRequired={data.captchaRequired}
-              source="ice-cream-giveaway"
-            />
-          ) : campaign.isError ? (
-            <Support role="status">Registration can’t be loaded right now. Please try again shortly.</Support>
-          ) : (
-            <Skeleton $h="420px" $radius={16} />
-          )}
-        </Section>
+        <Band>
+          <Wrap>
+            {data ? (
+              <RegistrationForm
+                key={formMode.n}
+                recordChallenge={formMode.challenge}
+                captchaRequired={data.captchaRequired}
+                canSendPass={data.canSendPass ?? false}
+                source="ice-cream-giveaway"
+              />
+            ) : campaign.isError ? (
+              <p role="status">Registration can’t be loaded right now. Please try again shortly.</p>
+            ) : (
+              <Skeleton $h="420px" $radius={16} />
+            )}
+          </Wrap>
+        </Band>
       ) : null}
 
       <Panels>
-        <Panel>
-          <Building2 size={22} aria-hidden />
-          <H3>{c.sponsorTitle}</H3>
+        <Panel $tone="navy">
+          <h3>{c.sponsorTitle}</h3>
           <p>{c.sponsorBody}</p>
           <PanelLink href={SPONSOR_HREF}>
-            See sponsorship packages <ArrowRight size={16} aria-hidden />
+            See sponsorship packages <ArrowRight size={18} aria-hidden />
           </PanelLink>
         </Panel>
-        <Panel>
-          <Truck size={22} aria-hidden />
-          <H3>{c.truckTitle}</H3>
+        <Panel $tone="brick">
+          <h3>{c.truckTitle}</h3>
           <p>{c.truckBody}</p>
           <PanelLink href={TRUCK_SIGNUP_HREF}>
-            Apply with your truck <ArrowRight size={16} aria-hidden />
+            Apply with your truck <ArrowRight size={18} aria-hidden />
           </PanelLink>
         </Panel>
       </Panels>
 
-      <Section aria-labelledby="more-title">
-        <H2 id="more-title">{c.moreTitle}</H2>
-        <Body>{c.more}</Body>
-        <Closing>{c.closing}</Closing>
-      </Section>
+      <Band aria-labelledby="more-title">
+        <Wrap>
+          <Intro>
+            <H2 id="more-title">{c.moreTitle}</H2>
+            <Lede>{c.intro}</Lede>
+            <Lede>{c.more}</Lede>
+            <Closing>{c.closing}</Closing>
+          </Intro>
+          <Disclaimer data-testid="campaign-disclaimer">
+            {data?.disclaimer ??
+              'The proposed world record attempt, final event date and qualifying sales requirements are subject to Guinness World Records approval. Complimentary giveaways will be tracked separately from qualifying record-attempt sales.'}
+          </Disclaimer>
+        </Wrap>
+      </Band>
 
-      <Disclaimer data-testid="campaign-disclaimer">
-        {data?.disclaimer ??
-          'The proposed world record attempt, final event date and qualifying sales requirements are subject to Guinness World Records approval. Complimentary giveaways will be tracked separately from qualifying record-attempt sales.'}
-      </Disclaimer>
+      {!closed ? <GiveawayBar label={c.ctas.register} onPress={() => openForm(false)} /> : null}
     </Page>
   );
 }
 
 const Page = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.space[6]}px;
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: ${({ theme }) => theme.space[5]}px ${({ theme }) => theme.space[4]}px
-    ${({ theme }) => theme.space[7]}px;
+  overflow-x: clip;
 `;
 
 const Hero = styled.header`
-  display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
-  padding: ${({ theme }) => theme.space[5]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) =>
-    `linear-gradient(160deg, color-mix(in srgb, ${theme.color.accentPrimary} 14%, ${theme.color.surfaceRaised}), ${theme.color.surfaceRaised})`};
-  border: 1px solid ${({ theme }) => `color-mix(in srgb, ${theme.color.accentPrimary} 28%, ${theme.color.line})`};
+  background: ${paint.pink};
+  color: ${paint.ink};
 `;
 
-const Badge = styled.span`
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: ${({ theme }) => theme.radius.pill}px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: ${({ theme }) => theme.color.accentPrimaryText};
-  background: ${({ theme }) => theme.color.surfaceRaised2};
-  svg {
-    flex: none;
+const HeroGrid = styled(Wrap)`
+  display: grid;
+  padding-top: 32px;
+  ${({ theme }) => theme.media.md} {
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    padding-top: 64px;
+    padding-bottom: 64px;
   }
+`;
+
+const Words = styled.div`
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+`;
+
+const Place = styled.p`
+  font-size: 15px;
+  font-weight: 700;
 `;
 
 const H1 = styled.h1`
-  font-family: ${({ theme }) => theme.typography.fontDisplay};
-  font-size: clamp(30px, 6vw, 52px);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  ${display}
+  font-size: clamp(46px, 14vw, 92px);
+  line-height: 0.94;
+  text-wrap: balance;
 `;
 
-const Subtitle = styled.p`
-  font-size: clamp(16px, 2.4vw, 20px);
-  font-weight: 700;
-  color: ${({ theme }) => theme.color.accentPrimaryText};
-`;
-
-const Lede = styled.p`
+const Positioning = styled.p`
+  max-width: 38ch;
   font-size: 18px;
-  line-height: 1.5;
-  font-weight: 600;
-`;
-
-const Body = styled.p`
-  font-size: 16px;
-  line-height: 1.6;
-  color: ${({ theme }) => theme.color.textSecondary};
-  max-width: 760px;
-`;
-
-const Ctas = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.space[2]}px;
-  grid-template-columns: minmax(0, 1fr);
-  margin-top: ${({ theme }) => theme.space[2]}px;
-  @media (min-width: 640px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-`;
-
-const ctaBase = `
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 52px;
-  padding: 12px 18px;
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 15px;
-  text-align: center;
-  cursor: pointer;
-  svg { flex: none; }
-  &:disabled { opacity: 0.55; cursor: not-allowed; }
+  line-height: 1.45;
+  font-weight: 550;
+  text-wrap: pretty;
 `;
 
 const PrimaryBtn = styled.button`
-  ${ctaBase}
-  border: 0;
-  color: #fff;
-  background: ${({ theme }) => theme.color.accentPrimary};
-  &:hover:not(:disabled) {
-    filter: brightness(1.05);
+  ${pill}
+  min-height: 56px;
+  width: 100%;
+  border-color: transparent;
+  background: ${paint.ink};
+  color: ${paint.white};
+  font-size: 17px;
+  svg {
+    flex: none;
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  ${({ theme }) => theme.media.sm} {
+    width: auto;
+    padding: 0 30px;
   }
 `;
 
-const SecondaryBtn = styled.button`
-  ${ctaBase}
-  color: ${({ theme }) => theme.color.textPrimary};
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 1px solid ${({ theme }) => theme.color.line2};
+const Ways = styled.section`
+  background: ${paint.ink};
+  color: ${paint.white};
+  > div {
+    display: grid;
+    ${({ theme }) => theme.media.md} {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+    }
+  }
 `;
 
-const SecondaryLink = styled(Link)`
-  ${ctaBase}
-  color: ${({ theme }) => theme.color.textPrimary};
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 1px solid ${({ theme }) => theme.color.line2};
+const Way = styled.button`
+  display: grid;
+  grid-template-columns: 22px 1fr 20px;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 68px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  &:last-child {
+    border-bottom: 0;
+  }
+  ${({ theme }) => theme.media.md} {
+    border-bottom: 0;
+  }
+  > svg {
+    flex: none;
+  }
+  > svg:last-child {
+    transition: transform 180ms ${({ theme }) => theme.motion.easeOut};
+  }
+  &:hover > svg:last-child,
+  &:active > svg:last-child {
+    transform: translateX(5px);
+  }
+  &:focus-visible {
+    outline: 3px solid ${paint.pink};
+    outline-offset: -3px;
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+`;
+
+const band = css`
+  padding: 64px 0;
+  ${({ theme }) => theme.media.md} {
+    padding: 104px 0;
+  }
+`;
+
+const Band = styled.section<{ $raised?: boolean }>`
+  ${band}
+  background: ${({ theme, $raised }) => ($raised ? theme.color.surfaceRaised : 'transparent')};
+`;
+
+const Road = styled.section`
+  ${band}
+  background: linear-gradient(170deg, ${paint.navyRaised}, ${paint.navy} 60%);
+  color: ${paint.white};
+`;
+
+const Intro = styled.div`
+  display: grid;
+  gap: 14px;
+  margin-bottom: 32px;
 `;
 
 const Status = styled.p`
-  font-size: 14px;
-  line-height: 1.5;
-  color: ${({ theme }) => theme.color.textSecondary};
-  overflow-wrap: anywhere;
-`;
-
-const Section = styled.section`
-  display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
-  min-width: 0;
-`;
-
-const H2 = styled.h2`
-  font-family: ${({ theme }) => theme.typography.fontDisplay};
-  font-size: clamp(22px, 3.4vw, 30px);
-  letter-spacing: -0.01em;
-`;
-
-const H3 = styled.h3`
-  font-size: 18px;
-`;
-
-const Support = styled.p`
+  max-width: 60ch;
   font-size: 15px;
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
-
-const Steps = styled.ol`
-  margin: 0;
-  padding-left: 22px;
-  display: grid;
-  gap: 8px;
-  font-size: 16px;
   line-height: 1.5;
+  color: ${paint.mist};
+  overflow-wrap: anywhere;
 `;
 
 const Panels = styled.div`
   display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
   ${({ theme }) => theme.media.md} {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 `;
 
-const Panel = styled.div`
+const Panel = styled.section<{ $tone: 'navy' | 'brick' }>`
   display: grid;
   align-content: start;
-  gap: ${({ theme }) => theme.space[2]}px;
-  padding: ${({ theme }) => theme.space[5]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 1px solid ${({ theme }) => theme.color.line};
-  > svg {
-    color: ${({ theme }) => theme.color.accentPrimaryText};
-    flex: none;
+  justify-items: start;
+  gap: 16px;
+  padding: 56px 20px;
+  background: ${({ $tone }) => paint[$tone]};
+  color: ${paint.white};
+  h3 {
+    ${display}
+    font-size: clamp(30px, 8vw, 44px);
+    text-wrap: balance;
   }
   p {
-    font-size: 15px;
-    line-height: 1.55;
-    color: ${({ theme }) => theme.color.textSecondary};
+    max-width: 44ch;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  ${({ theme }) => theme.media.md} {
+    padding: 80px max(32px, calc((100vw - 1176px) / 2));
+    &:first-child {
+      padding-right: 48px;
+    }
+    &:last-child {
+      padding-left: 48px;
+    }
   }
 `;
 
 const PanelLink = styled(Link)`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 700;
-  color: ${({ theme }) => theme.color.accentPrimaryText};
+  ${pill}
   svg {
     flex: none;
   }
 `;
 
 const Closing = styled.p`
-  font-size: 18px;
-  font-weight: 700;
+  ${display}
+  max-width: 22ch;
+  margin-top: 12px;
+  font-size: clamp(26px, 7vw, 40px);
+  line-height: 1.12;
 `;
 
 const Disclaimer = styled.p`
+  max-width: 80ch;
+  padding-top: 20px;
+  border-top: 1px solid ${({ theme }) => theme.color.line2};
   font-size: 13px;
   line-height: 1.5;
-  padding-top: ${({ theme }) => theme.space[3]}px;
-  border-top: 1px solid ${({ theme }) => theme.color.line};
   color: ${({ theme }) => theme.color.textSecondary};
 `;

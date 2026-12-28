@@ -19,6 +19,13 @@ export function formatEventWindow(startsAt: string, endsAt: string): string {
   return `${day}, ${time.format(start)} – ${time.format(end)} PT`;
 }
 
+/** The date block on an event ticket, in the same time zone as the full line beside it. */
+export function eventDay(startsAt: string): { month: string; day: string } {
+  const part = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('en-US', { ...o, timeZone: TZ }).format(new Date(startsAt));
+  return { month: part({ month: 'short' }), day: part({ day: 'numeric' }) };
+}
+
 export const EVENT_KIND_LABEL: Record<CampaignEventKind, string> = {
   test_day: 'Test Day',
   giveaway: 'Giveaway',

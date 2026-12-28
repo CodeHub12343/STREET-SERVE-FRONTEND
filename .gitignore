@@ -43,3 +43,7 @@ next-env.d.ts
 # Playwright output (layout screenshots, traces, HTML report)
 /test-results/
 /playwright-report/
+
+# End-to-end journeys: test sign-in tokens and the test-only build
+/.e2e/
+/.next-e2e/

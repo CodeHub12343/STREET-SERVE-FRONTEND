@@ -16,6 +16,8 @@ export type MapTier = 'cinematic' | 'lite';
 export interface MapCapability {
   tier: MapTier;
   reducedMotion: boolean;
+  /** The street scene: 3D on any device that can draw it, phones included. */
+  street: boolean;
 }
 
 function detect(): MapCapability {
@@ -32,11 +34,12 @@ function detect(): MapCapability {
   }
   const cinematic =
     webgl && !reducedMotion && !small && !coarse && (deviceMemory === undefined || deviceMemory > 4);
-  return { tier: cinematic ? 'cinematic' : 'lite', reducedMotion };
+  const street = webgl && !reducedMotion && (deviceMemory === undefined || deviceMemory >= 4);
+  return { tier: cinematic ? 'cinematic' : 'lite', reducedMotion, street };
 }
 
 export function useMapCapability(): MapCapability {
-  const [cap, setCap] = useState<MapCapability>({ tier: 'lite', reducedMotion: false });
+  const [cap, setCap] = useState<MapCapability>({ tier: 'lite', reducedMotion: false, street: false });
   useEffect(() => {
     setCap(detect());
   }, []);

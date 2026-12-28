@@ -14,15 +14,16 @@
 import { useState } from 'react';
 import styled from 'styled-components';
 import { MapPin, Loader2, Truck, Upload } from 'lucide-react';
+import { display } from '@/features/marketing/landing/kit/type';
+import { paint } from '@/features/marketing/landing/palette';
 import { Input } from '@/components/primitives/Input';
-import { Select } from '@/components/primitives/Select';
 import { Switch } from '@/components/primitives/Switch';
 import { Button } from '@/components/primitives/Button';
 import { Banner } from '@/components/feedback/Banner';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { uploadImage } from '@/lib/upload';
 import { requestPosition } from '@/lib/geo';
-import { DAY_LABEL, RADIUS_OPTIONS, type HoursEntry } from '../../registration';
+import { badHours, DAY_LABEL, RADIUS_OPTIONS, type HoursEntry } from '../../registration';
 
 export interface BasicsStepProps {
   name: string;
@@ -36,6 +37,12 @@ export interface BasicsStepProps {
   radiusM: number;
   onRadiusM: (v: number) => void;
   error?: string;
+}
+
+/** The open part of a day, as fractions of 24 hours. */
+function span(h: HoursEntry): React.CSSProperties {
+  const at = (t: string) => ((Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))) / 1440) * 100;
+  return { left: `${at(h.open)}%`, width: `${at(h.close) - at(h.open)}%` };
 }
 
 export function BasicsStep({
@@ -55,6 +62,7 @@ export function BasicsStep({
   const [locating, setLocating] = useState(false);
   const [uploading, setUploading] = useState(false);
 
+  const first = hours[0];
   const dayEntry = (day: number) => hours.find((h) => h.day === day);
 
   const toggleDay = (day: number, on: boolean) => {
@@ -136,7 +144,6 @@ export function BasicsStep({
           />
           <Button
             variant="secondary"
-            size="compact"
             loading={uploading}
             onClick={() => document.getElementById('logo-file')?.click()}
           >
@@ -159,7 +166,7 @@ export function BasicsStep({
                     label={label}
                     onChange={(on) => toggleDay(day, on)}
                   />
-                  <DayName>{label}</DayName>
+                  <DayName data-open={Boolean(entry)}>{label}</DayName>
                 </DayToggle>
                 {entry ? (
                   <Times>
@@ -180,10 +187,26 @@ export function BasicsStep({
                 ) : (
                   <Closed>Closed</Closed>
                 )}
+                <DayBar aria-hidden>
+                  {entry && !badHours(entry) ? <i style={span(entry)} /> : null}
+                </DayBar>
+                {entry && badHours(entry) ? (
+                  <DayError role="alert">
+                    Closing time must be later than opening. If you close after midnight, use 11:59 PM.
+                  </DayError>
+                ) : null}
               </DayRow>
             );
           })}
         </Days>
+        {first && hours.some((h) => h.open !== first.open || h.close !== first.close) ? (
+          <Button
+            variant="secondary"
+            onClick={() => onHours(hours.map((h) => ({ ...h, open: first.open, close: first.close })))}
+          >
+            Use {DAY_LABEL[first.day]}’s hours every open day
+          </Button>
+        ) : null}
       </Field>
 
       <Field>
@@ -193,7 +216,6 @@ export function BasicsStep({
               rejections are already handled inside locate(), so nothing is being swallowed here. */}
           <Button
             variant="secondary"
-            size="compact"
             loading={locating}
             onClick={() => void locate()}
           >
@@ -206,12 +228,17 @@ export function BasicsStep({
             </Located>
           ) : null}
         </AreaRow>
-        <Select
-          label="How far do you travel?"
-          value={String(radiusM)}
-          options={RADIUS_OPTIONS.map((r) => ({ value: String(r.value), label: r.label }))}
-          onChange={(e) => onRadiusM(Number(e.target.value))}
-        />
+        <Distances role="radiogroup" aria-label="How far do you travel?">
+          {RADIUS_OPTIONS.map((r) => {
+            const [far, where] = r.label.split(' — ');
+            return (
+              <button key={r.value} type="button" role="radio" aria-checked={radiusM === r.value} onClick={() => onRadiusM(r.value)}>
+                <strong>{far}</strong>
+                <span>{where}</span>
+              </button>
+            );
+          })}
+        </Distances>
         {!center ? (
           <Banner tone="info">
             Sharing your location helps customers nearby find you. You can skip it and set your area
@@ -237,33 +264,38 @@ const Wrap = styled.div`
 `;
 const Field = styled.div`
   display: grid;
-  gap: ${({ theme }) => theme.space[2]}px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 12px;
   min-width: 0;
+  > * {
+    max-width: 100%;
+  }
 `;
 const FieldLabel = styled.p`
-  font-size: 13px;
-  font-weight: 700;
+  ${display}
+  font-size: 28px;
 `;
 const Hint = styled.p`
-  font-size: 12px;
-  color: ${({ theme }) => theme.color.textTertiary};
+  font-size: 14px;
+  color: ${({ theme }) => theme.color.textSecondary};
 `;
 const LogoRow = styled.div`
   display: flex;
   align-items: center;
-  gap: ${({ theme }) => theme.space[3]}px;
+  gap: 16px;
 `;
 const LogoPreview = styled.img`
-  width: 48px;
-  height: 48px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   object-fit: cover;
 `;
 const LogoEmpty = styled.span`
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   color: ${({ theme }) => theme.color.textSecondary};
   background: ${({ theme }) => theme.color.surfaceRaised2};
@@ -273,81 +305,133 @@ const HiddenInput = styled.input`
 `;
 const Days = styled.div`
   display: grid;
-  gap: 4px;
+  width: 100%;
 `;
 const DayRow = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: ${({ theme }) => theme.space[3]}px;
-  padding: 6px 10px;
+  gap: 8px 12px;
   min-width: 0;
-  border-radius: ${({ theme }) => theme.radius.control}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 1px solid ${({ theme }) => theme.color.line};
-
-  /**
-   * Below this the toggle and two time inputs genuinely do not fit side by side, so the times drop
-   * to their own line rather than being squeezed to unusability or pushed off-screen. Wrapping is
-   * the honest response to not enough room; shrinking a time field until its clock icon overlaps
-   * the digits is not.
-   */
-  @media (max-width: 420px) {
-    flex-wrap: wrap;
-    row-gap: 8px;
+  padding: 12px 0;
+  & + & {
+    border-top: 1px solid ${({ theme }) => theme.color.line};
   }
 `;
 const DayToggle = styled.div`
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  min-height: 48px;
 `;
 const DayName = styled.span`
-  font-size: 13px;
-  font-weight: 650;
-  width: 34px;
+  ${display}
+  width: 46px;
+  font-size: 20px;
+  color: ${({ theme }) => theme.color.textTertiary};
+  &[data-open='true'] {
+    color: ${({ theme }) => theme.color.textPrimary};
+  }
 `;
 const Times = styled.div`
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  color: ${({ theme }) => theme.color.textSecondary};
   min-width: 0;
-
-  /* Once wrapped, the pair takes the full width so both fields stay comfortably tappable. */
+  color: ${({ theme }) => theme.color.textSecondary};
+  /* Not enough room beside the switch on a small phone: the pair takes its own line. */
   @media (max-width: 420px) {
     width: 100%;
   }
 `;
 const TimeInput = styled.input`
-  height: 34px;
-  padding: 0 8px;
-  /**
-   * <input type="time"> has a wide intrinsic size (the browser's clock affordance) and, as a flex
-   * item, will not go below it without this. Two of them are what pushed this page off-screen.
-   */
+  height: 48px;
+  padding: 0 10px;
+  /* A time field has a wide intrinsic size; without this, two of them push the page off-screen. */
   min-width: 0;
   flex: 1 1 0;
-  max-width: 140px;
-  border-radius: 6px;
+  border-radius: 12px;
   border: 1px solid ${({ theme }) => theme.color.line2};
-  background: ${({ theme }) => theme.color.surfaceBase};
+  background: ${({ theme }) => theme.color.surfaceRaised};
   color: ${({ theme }) => theme.color.textPrimary};
-  font-size: 13px;
+  color-scheme: ${({ theme }) => theme.mode};
+  font: inherit;
+  font-size: 16px;
 `;
 const Closed = styled.span`
-  font-size: 12px;
+  font-size: 15px;
   color: ${({ theme }) => theme.color.textTertiary};
+`;
+const DayError = styled.p`
+  font-size: 14px;
+  color: ${({ theme }) => theme.color.statusDangerText};
+`;
+/** Midnight to midnight, with the open hours filled in. */
+const DayBar = styled.div`
+  position: relative;
+  width: 100%;
+  height: 10px;
+  border-radius: 5px;
+  background: ${({ theme }) => theme.color.line};
+  overflow: hidden;
+  i {
+    position: absolute;
+    inset-block: 0;
+    border-radius: 5px;
+    background: ${paint.brick};
+    transition:
+      left 260ms ${({ theme }) => theme.motion.easeOut},
+      width 260ms ${({ theme }) => theme.motion.easeOut};
+  }
+`;
+const Distances = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  button {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+    min-height: 88px;
+    padding: 14px;
+    border: 0;
+    border-radius: 18px;
+    background: ${({ theme }) => theme.color.line};
+    color: ${({ theme }) => theme.color.textPrimary};
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 160ms ${({ theme }) => theme.motion.easeOut};
+  }
+  strong {
+    ${display}
+    font-size: 24px;
+  }
+  span {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  button[aria-checked='true'] {
+    background: ${paint.brick};
+    color: ${paint.white};
+    transform: translateY(-3px);
+    box-shadow: 0 5px 0 #7f2806;
+  }
+  button:focus-visible {
+    outline: 3px solid ${({ theme }) => theme.color.textPrimary};
+    outline-offset: 2px;
+  }
 `;
 const AreaRow = styled.div`
   display: flex;
   align-items: center;
-  gap: ${({ theme }) => theme.space[3]}px;
+  gap: 12px;
   flex-wrap: wrap;
 `;
 const Located = styled.span`
-  font-size: 12px;
+  font-size: 14px;
   color: ${({ theme }) => theme.color.statusLive};
   font-weight: 650;
 `;

@@ -11,144 +11,165 @@
  */
 import Link from 'next/link';
 import styled from 'styled-components';
-import { ChevronDown, LifeBuoy, Mail } from 'lucide-react';
+import { ArrowUpRight, Plus } from 'lucide-react';
+import { Band, BandInner, H1, H2s } from '@/features/marketing/landing/kit/page';
+import { display, Lede, Wrap } from '@/features/marketing/landing/kit/type';
+import { paint } from '@/features/marketing/landing/palette';
 import { marketingConfig } from '@/features/marketing/marketing.config';
 import { HELP_FAQ } from './faq';
 
 export function HelpCentre() {
   const mail = `mailto:${marketingConfig.contactEmail}?subject=${encodeURIComponent('StreetServes support')}`;
   return (
-    <Page>
-      <Header>
-        <H1>Help &amp; support</H1>
-        <Lede>Answers to common questions about StreetServes, and how to reach us.</Lede>
-      </Header>
+    <article>
+      <Band $bg={paint.sun} $ink={paint.ink}>
+        <BandInner>
+          <H1>Help &amp; support</H1>
+          <Lede>Answers to common questions about StreetServes, and how to reach us.</Lede>
+        </BandInner>
+      </Band>
 
-      <section aria-labelledby="help-faq">
-        <H2 id="help-faq">Frequently asked questions</H2>
-        <List>
-          {HELP_FAQ.map((item, i) => (
-            <Item key={item.q} open={i === 0}>
-              <Summary>
-                {item.q}
-                <ChevronDown size={18} aria-hidden />
-              </Summary>
-              <Answer>{item.a}</Answer>
-            </Item>
-          ))}
-        </List>
-      </section>
+      <Section aria-labelledby="help-faq">
+        <Wrap>
+          <H2s id="help-faq">Common questions</H2s>
+          <List>
+            {HELP_FAQ.map((item, i) => (
+              <Item key={item.q} open={i === 0}>
+                <summary>
+                  {item.q}
+                  <span aria-hidden>
+                    <Plus size={22} />
+                  </span>
+                </summary>
+                <p>{item.a}</p>
+              </Item>
+            ))}
+          </List>
+        </Wrap>
+      </Section>
 
-      <section aria-labelledby="help-contact">
-        <H2 id="help-contact">Still need help?</H2>
-        <Actions>
-          <ActionLink href={mail}>
-            <Mail size={16} aria-hidden /> Email StreetServes support
-          </ActionLink>
-          <ActionLink as={Link} href="/disputes/new">
-            <LifeBuoy size={16} aria-hidden /> Open a dispute about an order
-          </ActionLink>
-        </Actions>
-        <Small>Opening a dispute needs you to be signed in, so it can be attached to your order.</Small>
-      </section>
-    </Page>
+      <Contact aria-labelledby="help-contact">
+        <Wrap>
+          <H2s id="help-contact">Still need help?</H2s>
+          <Row href={mail}>
+            <span>
+              Email us
+              <small>{marketingConfig.contactEmail}</small>
+            </span>
+            <ArrowUpRight size={34} aria-hidden />
+          </Row>
+          <Row as={Link} href="/disputes/new">
+            <span>
+              Open a dispute
+              <small>For a problem with an order. You’ll need to be signed in.</small>
+            </span>
+            <ArrowUpRight size={34} aria-hidden />
+          </Row>
+        </Wrap>
+      </Contact>
+    </article>
   );
 }
 
-const Page = styled.article`
-  display: grid;
-  gap: ${({ theme }) => theme.space[6]}px;
-  max-width: 720px;
-  margin: 0 auto;
-  padding: ${({ theme }) => theme.space[6]}px ${({ theme }) => theme.space[5]}px
-    ${({ theme }) => theme.space[7]}px;
-`;
-const Header = styled.header`
-  display: grid;
-  gap: ${({ theme }) => theme.space[2]}px;
-`;
-const H1 = styled.h1`
-  font-family: ${({ theme }) => theme.typography.fontDisplay};
-  font-size: 32px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-`;
-const Lede = styled.p`
-  font-size: 16px;
-  line-height: 1.6;
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
-const H2 = styled.h2`
-  font-size: 18px;
-  font-weight: 800;
-  margin-bottom: ${({ theme }) => theme.space[3]}px;
-`;
-const List = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.space[2]}px;
-`;
-const Item = styled.details`
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 1px solid ${({ theme }) => theme.color.line};
-  overflow: hidden;
-  &[open] svg {
-    transform: rotate(180deg);
+const Section = styled.section`
+  padding: 52px 0;
+  ${({ theme }) => theme.media.md} {
+    padding: 96px 0;
   }
 `;
-const Summary = styled.summary`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: ${({ theme }) => theme.space[3]}px;
-  min-height: 48px;
-  padding: ${({ theme }) => theme.space[4]}px;
-  cursor: pointer;
-  list-style: none;
-  font-weight: 600;
-  font-size: 15px;
-  color: ${({ theme }) => theme.color.textPrimary};
-  &::-webkit-details-marker {
+
+const List = styled.div`
+  margin-top: 18px;
+`;
+
+const Item = styled.details`
+  border-bottom: 2px solid ${({ theme }) => theme.color.textPrimary};
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    min-height: 76px;
+    padding: 18px 0;
+    cursor: pointer;
+    list-style: none;
+    font-size: clamp(20px, 5.4vw, 28px);
+    line-height: 1.2;
+    font-weight: 750;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  summary::-webkit-details-marker {
     display: none;
   }
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.color.accentPrimary};
-    outline-offset: -2px;
-  }
-  svg {
-    flex-shrink: 0;
-    transition: transform 0.15s ease;
-  }
-`;
-const Answer = styled.p`
-  padding: 0 ${({ theme }) => theme.space[4]}px ${({ theme }) => theme.space[4]}px;
-  font-size: 15px;
-  line-height: 1.6;
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
-const Actions = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.space[2]}px;
-`;
-const ActionLink = styled.a`
-  display: inline-flex;
-  align-items: center;
-  gap: ${({ theme }) => theme.space[2]}px;
-  min-height: 48px;
-  padding: 0 ${({ theme }) => theme.space[4]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  border: 1px solid ${({ theme }) => theme.color.line};
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  color: ${({ theme }) => theme.color.textPrimary};
-  font-weight: 600;
-  text-decoration: none;
-  &:focus-visible {
+  summary:focus-visible {
     outline: 2px solid ${({ theme }) => theme.color.accentPrimary};
     outline-offset: 2px;
   }
+  summary span {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: ${({ theme }) => theme.color.surfaceRaised2};
+    transition:
+      transform 260ms ${({ theme }) => theme.motion.easeOut},
+      background 160ms;
+  }
+  &[open] summary span {
+    transform: rotate(135deg);
+    background: ${paint.sun};
+    color: ${paint.ink};
+  }
+  p {
+    max-width: 60ch;
+    padding: 0 56px 26px 0;
+    font-size: 17px;
+    line-height: 1.55;
+    color: ${({ theme }) => theme.color.textSecondary};
+  }
 `;
-const Small = styled.p`
-  margin-top: ${({ theme }) => theme.space[2]}px;
-  font-size: 13px;
-  color: ${({ theme }) => theme.color.textTertiary};
+
+const Contact = styled(Section)`
+  background: ${paint.navy};
+  color: ${paint.white};
+`;
+
+const Row = styled.a`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 24px 0;
+  color: inherit;
+  text-decoration: none;
+  & + & {
+    border-top: 1px solid rgba(255, 255, 255, 0.28);
+  }
+  span {
+    ${display}
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    font-size: clamp(30px, 8.6vw, 50px);
+  }
+  small {
+    font-family: ${({ theme }) => theme.typography.fontBody};
+    font-size: 15px;
+    line-height: 1.4;
+    font-weight: 500;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+    color: ${paint.mist};
+  }
+  svg {
+    flex: none;
+    transition: transform 200ms;
+  }
+  &:hover svg,
+  &:active svg {
+    transform: translate(4px, -4px);
+  }
 `;

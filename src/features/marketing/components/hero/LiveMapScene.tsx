@@ -8,17 +8,17 @@
  * focusable pins with a preview popover, and the floating activity cards.
  *
  * Poster-first: this mounts INSIDE the hero's static scene panel and cross-fades over it
- * (opacity only) once the style has loaded and the first frame has ticked — zero layout shift.
+ * (opacity only) once the first few map tiles are drawn — zero layout shift.
  * All rAF work suspends when the tab is hidden or the hero is off-screen.
  */
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styled, { useTheme } from 'styled-components';
-import type { GeoJSONSource, Map as MapboxMap, Marker as MapboxMarker } from 'mapbox-gl';
+import type { GeoJSONSource, MapSourceDataEvent, Map as MapboxMap, Marker as MapboxMarker } from 'mapbox-gl';
 import type { FeatureCollection } from 'geojson';
 import { env } from '@/lib/env';
-import { getHeroMapStyle } from '@/lib/map/mapbox';
+import { getHeroMapStyle, loadHeroMapStyle } from '@/lib/map/mapbox';
 import { trackOncePerSession } from '../../analytics';
 import { SimulationDirector, type SimFrame, type VendorFrame } from '../../sim/director';
 import type { CardCue } from '../../sim/scene';
@@ -52,6 +52,9 @@ const FRAME_MS = 30;
 const INTERACTION_GRACE_MS = 8_000;
 const TOUR_AFTER_IDLE_MS = 20_000;
 const TOUR_COOLDOWN_MS = 40_000;
+
+/** Tiles on screen before the map replaces the poster: enough to read as streets. */
+const REVEAL_TILES = 3;
 
 const emptyFC: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
@@ -317,15 +320,21 @@ export function LiveMapScene({ tier }: LiveMapSceneProps) {
     let cancelled = false;
 
     void (async () => {
-      const mapboxgl = (await import('mapbox-gl')).default;
+      const requestedMode = themeModeRef.current;
+      const [{ default: mapboxgl }, requestedStyle] = await Promise.all([
+        import('mapbox-gl'),
+        loadHeroMapStyle(requestedMode),
+      ]);
       if (cancelled || !containerRef.current) return;
       mapboxgl.accessToken = env.mapboxToken as string;
 
       const cam = CAMERA[tier];
-      styleModeRef.current = themeModeRef.current;
+      // The visitor may have switched theme while these were downloading.
+      const mode = themeModeRef.current;
+      styleModeRef.current = mode;
       const map = new mapboxgl.Map({
         container: containerRef.current,
-        style: getHeroMapStyle(themeModeRef.current),
+        style: mode === requestedMode ? requestedStyle : getHeroMapStyle(mode),
         center: CAMERA.center,
         zoom: cam.zoom,
         pitch: cam.pitch,
@@ -362,8 +371,13 @@ export function LiveMapScene({ tier }: LiveMapSceneProps) {
         installLayers(map, themeModeRef.current, tier);
       });
 
-      map.on('load', () => {
-        if (cancelled) return;
+      // Start on the first few tiles. Mapbox's `load` waits for every tile and label out to the
+      // horizon, which on a slow connection kept a finished-looking map hidden for many seconds.
+      let started = false;
+      const start = () => {
+        if (cancelled || started) return;
+        started = true;
+        map.off('sourcedata', onTile);
 
         // Build DOM markers for the simulated vendors.
         const first = director.frame(0);
@@ -449,7 +463,15 @@ export function LiveMapScene({ tier }: LiveMapSceneProps) {
         requestAnimationFrame(() => {
           if (!cancelled) setVisible(true);
         });
-      });
+      };
+      let tiles = 0;
+      const onTile = (e: MapSourceDataEvent) => {
+        if (e.sourceId !== 'composite' || !e.tile) return;
+        tiles += 1;
+        if (tiles >= REVEAL_TILES) start();
+      };
+      map.on('sourcedata', onTile);
+      map.on('load', start);
     })();
 
     const container = containerRef.current;

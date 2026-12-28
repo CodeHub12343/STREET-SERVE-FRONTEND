@@ -9,7 +9,9 @@ import styled from 'styled-components';
 import { CalendarClock, MapPin, Truck } from 'lucide-react';
 import { Skeleton } from '@/components/feedback/Skeleton';
 import { useCampaignEvents, type CampaignEvent } from '../campaigns.api';
-import { EVENT_KIND_LABEL, EVENT_STATUS_LABEL, formatEventWindow } from '../format';
+import { display } from '@/features/marketing/landing/kit/type';
+import { paint } from '@/features/marketing/landing/palette';
+import { EVENT_KIND_LABEL, EVENT_STATUS_LABEL, eventDay, formatEventWindow } from '../format';
 
 export function CampaignEvents() {
   const { data, isLoading, isError } = useCampaignEvents();
@@ -42,46 +44,60 @@ export function CampaignEvents() {
 }
 
 function EventRow({ e }: { e: CampaignEvent }) {
+  const { month, day } = eventDay(e.startsAt);
   return (
     <Item data-status={e.status}>
-      <Top>
-        <Kind>{EVENT_KIND_LABEL[e.kind]}</Kind>
-        {e.status === 'live' ? <Live>{EVENT_STATUS_LABEL.live}</Live> : null}
-      </Top>
-      <Title>{e.title}</Title>
-      <Meta>
-        <span>
-          <CalendarClock size={14} aria-hidden /> {formatEventWindow(e.startsAt, e.endsAt)}
-        </span>
-        <span>
-          <MapPin size={14} aria-hidden /> {e.areaLabel}
-        </span>
-        {e.trucks.length ? (
+      <DateStub aria-hidden>
+        <span>{month}</span>
+        <b>{day}</b>
+      </DateStub>
+      <Body>
+        <Kind>
+          {EVENT_KIND_LABEL[e.kind]}
+          {e.status === 'live' ? <Live>{EVENT_STATUS_LABEL.live}</Live> : null}
+        </Kind>
+        <Title>{e.title}</Title>
+        <Meta>
           <span>
-            <Truck size={14} aria-hidden /> {e.trucks.map((t) => t.name).join(', ')}
+            <CalendarClock size={16} aria-hidden /> {formatEventWindow(e.startsAt, e.endsAt)}
           </span>
+          <span>
+            <MapPin size={16} aria-hidden /> {e.areaLabel}
+          </span>
+          {e.trucks.length ? (
+            <span>
+              <Truck size={16} aria-hidden /> {e.trucks.map((t) => t.name).join(', ')}
+            </span>
+          ) : null}
+        </Meta>
+        {e.status !== 'completed' && e.remaining != null ? (
+          <Left>
+            <p className="tnum">{e.remaining.toLocaleString('en-US')} free ice creams left</p>
+            {e.capacity ? (
+              <span aria-hidden>
+                <i style={{ transform: `scaleX(${e.remaining / e.capacity})` }} />
+              </span>
+            ) : null}
+          </Left>
         ) : null}
-      </Meta>
-      {e.status !== 'completed' && e.remaining != null ? (
-        <Note className="tnum">{e.remaining.toLocaleString('en-US')} free ice creams left</Note>
-      ) : null}
-      {e.eligibility ? <Note>{e.eligibility}</Note> : null}
-      {e.sponsors.length ? <Note>Sponsored by {e.sponsors.map((s) => s.name).join(', ')}</Note> : null}
+        {e.eligibility ? <Note>{e.eligibility}</Note> : null}
+        {e.sponsors.length ? <Note>Sponsored by {e.sponsors.map((s) => s.name).join(', ')}</Note> : null}
+      </Body>
     </Item>
   );
 }
 
 const Cols = styled.div`
   display: grid;
-  gap: ${({ theme }) => theme.space[4]}px;
+  gap: 36px;
   ${({ theme }) => theme.media.md} {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 `;
 
 const H3 = styled.h3`
-  font-size: 16px;
-  margin-bottom: ${({ theme }) => theme.space[2]}px;
+  margin-bottom: 14px;
+  font-size: 19px;
 `;
 
 const List = styled.ul`
@@ -94,61 +110,108 @@ const List = styled.ul`
 
 const Item = styled.li`
   display: grid;
-  gap: 6px;
+  grid-template-columns: 84px minmax(0, 1fr);
   min-width: 0;
-  padding: ${({ theme }) => theme.space[3]}px ${({ theme }) => theme.space[4]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 1px solid ${({ theme }) => theme.color.line};
-  &[data-status='live'] {
-    border-color: ${({ theme }) => theme.color.statusLive};
+  overflow: hidden;
+  border-radius: 22px;
+  background: ${({ theme }) => theme.color.surfaceBase};
+  box-shadow: 0 18px 34px -26px rgba(15, 27, 51, 0.6);
+`;
+
+const DateStub = styled.div`
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  border-right: 2px dashed ${({ theme }) => theme.color.surfaceRaised};
+  background: ${paint.navy};
+  color: ${paint.white};
+  span {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  b {
+    ${display}
+    font-size: 44px;
+    line-height: 0.9;
+  }
+  li[data-status='live'] & {
+    background: ${paint.brick};
+  }
+  li[data-status='completed'] & {
+    background: ${paint.navyRaised};
   }
 `;
 
-const Top = styled.div`
-  display: flex;
+const Body = styled.div`
+  display: grid;
   gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
+  min-width: 0;
+  padding: 18px 16px 20px;
 `;
 
-const Kind = styled.span`
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+const Kind = styled.p`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
   color: ${({ theme }) => theme.color.accentPrimaryText};
 `;
 
 const Live = styled.span`
-  font-size: 12px;
-  font-weight: 700;
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 999px;
-  color: #fff;
-  background: ${({ theme }) => theme.color.statusLive};
+  font-size: 13px;
+  color: ${paint.white};
+  background: ${paint.brick};
 `;
 
 const Title = styled.p`
-  font-size: 16px;
-  font-weight: 700;
+  ${display}
+  font-size: 24px;
+  line-height: 1.1;
   overflow-wrap: anywhere;
 `;
 
 const Meta = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 13px;
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 1.35;
   color: ${({ theme }) => theme.color.textSecondary};
   span {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
   }
   svg {
     flex: none;
+    margin-top: 2px;
+  }
+`;
+
+const Left = styled.div`
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  > span {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: ${({ theme }) => theme.color.surfaceRaised2};
+  }
+  i {
+    display: block;
+    height: 100%;
+    border-radius: 8px;
+    background: ${paint.brick};
+    transform-origin: left;
+    transition: transform 500ms ${({ theme }) => theme.motion.easeOut};
   }
 `;
 
@@ -158,6 +221,8 @@ const Note = styled.p`
 `;
 
 const Empty = styled.p`
-  font-size: 14px;
+  max-width: 40ch;
+  font-size: 17px;
+  line-height: 1.45;
   color: ${({ theme }) => theme.color.textSecondary};
 `;

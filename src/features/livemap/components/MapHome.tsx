@@ -21,6 +21,8 @@ import {
 } from '@/components/map/Map';
 import { MapPin, STATUS_PRIORITY, pinLodForZoom } from '@/components/map/MapPin';
 import { CATEGORY_HUES, FALLBACK_VISUAL } from '@/lib/map/categoryVisual';
+import type { StreetFigure } from '@/lib/map/streetScene';
+import { useUserLocationStore, useUserPosition } from '@/stores/userLocation.store';
 import { useThemeStore } from '@/stores/theme.store';
 import { HubPin, HUB_PIN_PRIORITY } from '@/components/map/HubPin';
 import { EventPin, EVENT_PIN_PRIORITY } from '@/components/map/EventPin';
@@ -42,6 +44,7 @@ const BusinessProfileSheet = dynamic(
 );
 import type { LngLat } from '@/types';
 import { useViewportNearby } from '../hooks/useViewportNearby';
+import { useTrending } from '../hooks/useTrending';
 import { useDemandTiles, useMapHubs } from '../hooks/useMapLayers';
 // Direct path: the ai barrel also exports the assistant and coach screens.
 import { useNearbyEvents } from '@/features/ai/hooks/useCoach';
@@ -54,6 +57,9 @@ import { SearchBar } from './SearchBar';
 import { CategoryTabs } from './CategoryTabs';
 import { ServeNearMeFab } from './ServeNearMeFab';
 import { DiscoverySheet, DISCOVERY_PEEK } from './DiscoverySheet';
+
+/** Trades that work from a cart rather than a truck. */
+const CART_GLYPHS = new Set(['coffee', 'juice', 'ice-cream', 'sprout', 'gem', 'shirt', 'palette', 'book']);
 
 export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
   const router = useRouter();
@@ -73,6 +79,14 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
   const viewCenter = { lng: (viewBounds.sw[0] + viewBounds.ne[0]) / 2, lat: (viewBounds.sw[1] + viewBounds.ne[1]) / 2 };
   const { data: taxis } = useTaxiAvailability(env.defaultCity, viewCenter, showTaxis);
   const openNowOnly = useMapLayersStore((s) => s.openNowOnly);
+  // The live line at each business, so the people drawn waiting are the people waiting.
+  const { data: trending } = useTrending(center);
+  const lines: Record<string, number> = {};
+  for (const t of trending ?? []) lines[t.businessId] = t.queueCount;
+  // A coarse network fix can be miles out: you are only drawn where the phone is sure of it.
+  const position = useUserPosition();
+  const accuracy = useUserLocationStore((s) => s.accuracyM);
+  const you = position && accuracy !== null && accuracy <= 200 ? position : undefined;
   const theme = useTheme();
   const setThemePreference = useThemeStore((s) => s.setPreference);
   const lod = pinLodForZoom(zoom);
@@ -98,7 +112,7 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
     setSelectedHub(undefined);
     setSelectedId(businessId);
     const sheetHeight = Math.min(Math.round(window.innerHeight * 0.42), 420);
-    setFocus({ center: lngLat, padding: { bottom: sheetHeight}, nonce: Date.now() });
+    setFocus({ center: lngLat, padding: { bottom: sheetHeight }, orbit: true, nonce: Date.now() });
   };
 
   /**
@@ -154,6 +168,16 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
         priority:
           p.businessId === selectedId || p.businessId === highlightId ? 100 : STATUS_PRIORITY[p.status],
         tint: CATEGORY_HUES[(p.visual ?? FALLBACK_VISUAL).hue].fill,
+        // A closed business has no truck on the street, so nothing stands at its pin.
+        figure:
+          p.status === 'away'
+            ? undefined
+            : ({
+                kind: CART_GLYPHS.has((p.visual ?? FALLBACK_VISUAL).glyph) ? 'cart' : 'truck',
+                color: CATEGORY_HUES[(p.visual ?? FALLBACK_VISUAL).hue].fill,
+                queue: lines[p.businessId] ?? 0,
+                driving: p.status === 'driving',
+              } satisfies StreetFigure),
         node: (
           <MapPin
             name={p.name}
@@ -183,6 +207,7 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
         id: `hub:${h.hubId}`,
         lngLat: h.lngLat,
         priority: HUB_PIN_PRIORITY,
+        figure: { kind: 'hub', color: '#0D9488' },
         node: (
           <HubPin
             name={h.name}
@@ -198,6 +223,7 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
   const eventMarkers: MapMarker[] = showEvents
     ? (events ?? []).map((e) => ({
         id: `event:${e.id}`,
+        figure: { kind: 'tent', color: '#7C3AED' },
         lngLat: e.lngLat,
         priority: EVENT_PIN_PRIORITY,
         node: (
@@ -220,6 +246,7 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
         .filter((g) => g.location && (g.status === 'scheduled' || g.status === 'live'))
         .map((g) => ({
           id: `giveaway:${g.id}`,
+          figure: { kind: 'tent', color: '#DB2777' },
           lngLat: [g.location!.lng, g.location!.lat] as LngLat,
           priority: EVENT_PIN_PRIORITY,
           node: (
@@ -269,6 +296,13 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
         },
       ]
     : [];
+  const onFigure = (id: string) => {
+    const pin = visiblePins.find((p) => p.sessionId === id);
+    if (pin) return selectPin(pin.businessId, pin.lngLat);
+    const hub = hubs?.find((h) => `hub:${h.hubId}` === id);
+    if (hub) return selectHub(hub);
+    if (id.startsWith('giveaway:')) router.push('/ice-cream-giveaway');
+  };
   const taxiLayers: MapDataLayer[] =
     showTaxis && taxis?.open && taxis.cells.length
       ? [
@@ -364,6 +398,9 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
         dataLayers={dataLayers}
         flyTo={flyTo}
         focus={focus}
+        street
+        you={you}
+        onFigureClick={onFigure}
         onMoveEnd={(v) => setViewport(v)}
         ariaLabel="Businesses and pickup hubs near you"
         // The tab bar (78px) plus the Discovery Sheet's peek: the rail sits just above both.

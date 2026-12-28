@@ -28,6 +28,11 @@ export function PlaceSearch({ label, value, onChange, near }: Props) {
   const [failed, setFailed] = useState(false);
   const token = env.mapboxToken;
 
+  // A place set from outside (the passenger's own location) shows in the field too.
+  useEffect(() => {
+    if (value) setQ(value.label);
+  }, [value]);
+
   useEffect(() => {
     if (!token || q.trim().length < 3 || q === value?.label) {
       setResults([]);

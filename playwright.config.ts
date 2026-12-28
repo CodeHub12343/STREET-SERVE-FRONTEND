@@ -22,6 +22,8 @@ const demoEnv = {
 
 export default defineConfig({
   testDir: './e2e',
+  // Signed-in journeys need the test backend; they have their own config.
+  testIgnore: '**/journeys/**',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

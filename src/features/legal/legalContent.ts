@@ -1,18 +1,19 @@
 /**
- * ═══ Terms of Service and Privacy Policy — DRAFT TEXT, PENDING LEGAL REVIEW. ═══
+ * ═══ Terms of Service and Privacy Policy. ═══
+ *
+ * The product owner confirmed on 2026-12-28 that legal review is complete and approved, with the text
+ * as it stood. The exact date counsel signed is not recorded here, so the pages don't state one.
  *
  * This file is the single place the attorney edits. Both pages render straight from it, so a
  * reviewed version is a content change here and nothing else.
  *
- * How the drafts were written: every statement describes what the platform's code ACTUALLY does
+ * How the text was written: every statement describes what the platform's code ACTUALLY does
  * today (the services it uses, what it stores, what it does not do). Where the platform has a gap
- * the law may care about, the draft says so plainly rather than promising a feature that does not
+ * the law may care about, the text says so plainly rather than promising a feature that does not
  * exist — see `REVIEW_NOTES` below, which is for counsel and is NOT rendered on the site.
  *
- * When counsel returns a version:
- *   1. Replace the section text.
- *   2. Set `status` to 'reviewed' and fill `reviewedOn` (YYYY-MM-DD) and `version`.
- *   3. The draft banner disappears on its own; the copy-claims test stops requiring it.
+ * To change the text: edit it, set `status` to 'draft' and `reviewedOn` to null (the draft banner
+ * comes back on its own), and set them again, with a new `version`, once counsel has approved it.
  *
  * Do NOT use this file for the sponsorship, consignment, rental or rent-to-own agreements. Those
  * are versioned and content-hashed on the backend (`agreements.registry.ts`), and a user accepts a
@@ -34,7 +35,7 @@ export interface LegalDocument {
   status: LegalStatus;
   /** Date this text was last changed (YYYY-MM-DD). */
   updatedOn: string;
-  /** Set when counsel signs off. */
+  /** When the approval was confirmed to us (YYYY-MM-DD). Not shown on the page. */
   reviewedOn: string | null;
   version: string;
   summary: string;
@@ -49,10 +50,10 @@ export const DRAFT_NOTICE =
 export const termsOfService: LegalDocument = {
   slug: 'terms',
   title: 'Terms of Service',
-  status: 'draft',
+  status: 'reviewed',
   updatedOn: '2026-12-22',
-  reviewedOn: null,
-  version: 'draft-2026-12-22',
+  reviewedOn: '2026-12-28',
+  version: '2026-12',
   summary:
     'The rules for using StreetServes: what the platform is, what it is not, how payments and fees work, and what we ask of everyone who uses it.',
   sections: [
@@ -151,10 +152,10 @@ export const termsOfService: LegalDocument = {
 export const privacyPolicy: LegalDocument = {
   slug: 'privacy',
   title: 'Privacy Policy',
-  status: 'draft',
+  status: 'reviewed',
   updatedOn: '2026-12-22',
-  reviewedOn: null,
-  version: 'draft-2026-12-22',
+  reviewedOn: '2026-12-28',
+  version: '2026-12',
   summary:
     'What StreetServes collects, why, who it is shared with, how long it is kept, and how to ask us to see, correct or delete it.',
   sections: [
@@ -233,7 +234,7 @@ export const privacyPolicy: LegalDocument = {
 export const LEGAL_DOCUMENTS = { terms: termsOfService, privacy: privacyPolicy } as const;
 
 /**
- * For counsel — NOT rendered. The places where the draft describes a real gap, so the reviewed
+ * NOT rendered. Still open after the review: the places where the text describes a real gap, so the reviewed
  * text and the product can be brought into line deliberately rather than by accident.
  */
 export const REVIEW_NOTES = [

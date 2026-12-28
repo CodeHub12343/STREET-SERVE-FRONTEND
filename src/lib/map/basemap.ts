@@ -15,6 +15,7 @@
  * unrecognized style degrades to stock Mapbox rather than throwing. Mapbox renames layers between
  * style versions; a renamed layer must cost us a color, never the map.
  */
+import { FIGURES_LAYER, SHADOWS_LAYER } from './streetScene';
 import type { Map as MapboxMap } from 'mapbox-gl';
 import type { ThemeMode } from '@/styles/tokens';
 import { getBasemapPalette, SUPPRESSED_POI_CLASSES, type BasemapPalette } from './palette';
@@ -286,6 +287,12 @@ export function applyBasemapStyle(map: MapboxMap, mode: ThemeMode): void {
   }
 
   for (const layer of layers) {
+    if (layer.id === FIGURES_LAYER || layer.id === SHADOWS_LAYER) continue; // they carry their own colours
+    // Plazas are tiled with a pale image no palette can recolour: a white hole in the dark map.
+    if (layer.id.endsWith('-pattern')) {
+      map.setLayoutProperty(layer.id, 'visibility', mode === 'dark' ? 'none' : 'visible');
+      continue;
+    }
     switch (layer.type) {
       case 'background':
         setPaint(map, layer.id, 'background-color', p.land);

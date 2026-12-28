@@ -80,7 +80,7 @@ describe('the page', () => {
   it('says it is a proposed program that is not open, and shows the calculator result as illustrative', async () => {
     await renderPage();
     expect(screen.getByTestId('youth-not-open')).toHaveTextContent(/Not open for enrolment/);
-    expect(screen.getByTestId('youth-not-open')).toHaveTextContent(/attorney/);
+    expect(screen.getByTestId('youth-not-open')).toHaveTextContent(/legal review is done.*still being built/);
     expect(screen.getByTestId('calc-total')).toHaveTextContent('$1,180.00');
     expect(screen.getByText(/Illustrative only — for a program that is not open/)).toBeInTheDocument();
   });

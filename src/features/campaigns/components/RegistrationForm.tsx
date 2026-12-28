@@ -7,14 +7,15 @@
  * "Join the World Record Challenge" button opens it with the challenge ticked.
  *
  * What a visitor gets back:
- *   • new sign-up → their pass (QR + code) on screen, and a copy by email/text if a provider is set;
+ *   • new sign-up → their pass (QR + code) on screen, kept on this phone, and a copy by email/text
+ *     if the backend can send one (`canSendPass`); the page never claims a copy that was not sent;
  *   • a repeat sign-up → "check your inbox", never the existing pass (anyone can type someone
  *     else's email, so the screen must not hand out another person's pass).
  *
  * Reminders are opt-in per channel, unticked by default. A phone number is needed only for texts.
  */
 import { useCallback, useId, useState, type FormEvent } from 'react';
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 import { Banner } from '@/components/feedback/Banner';
 import { Button } from '@/components/primitives/Button';
 import { Input } from '@/components/primitives/Input';
@@ -24,6 +25,9 @@ import {
   type RecordChallengeRole,
   type RegistrationResult,
 } from '../campaigns.api';
+import { Check as Tick, IceCream2, Trophy } from 'lucide-react';
+import { display } from '@/features/marketing/landing/kit/type';
+import { paint } from '@/features/marketing/landing/palette';
 import { PassQr } from './PassQr';
 import { Turnstile, TURNSTILE_SITE_KEY } from '@/components/forms/Turnstile';
 
@@ -38,14 +42,34 @@ const ROLES: Array<{ value: RecordChallengeRole; label: string }> = [
   { value: 'witness', label: 'Serve as an independent witness' },
 ];
 
+/** The pass is kept on the phone that registered, so it can be reopened without an email. */
+const PASS_KEY = 'ss-giveaway-pass';
+function savePass(code: string) {
+  try {
+    localStorage.setItem(PASS_KEY, code);
+  } catch {
+    // Private browsing: the pass is still on screen.
+  }
+}
+function savedPass(): string | null {
+  try {
+    const code = localStorage.getItem(PASS_KEY);
+    return code && /^[A-Z0-9]{10}$/.test(code) ? code : null;
+  } catch {
+    return null;
+  }
+}
+const passPath = (code: string) => `/ice-cream-giveaway/pass/${code}`;
+
 export interface RegistrationFormProps {
   /** Open with the record-challenge interest ticked. */
   recordChallenge?: boolean;
   captchaRequired: boolean;
+  canSendPass?: boolean;
   source?: string;
 }
 
-export function RegistrationForm({ recordChallenge = false, captchaRequired, source }: RegistrationFormProps) {
+export function RegistrationForm({ recordChallenge = false, captchaRequired, canSendPass = false, source }: RegistrationFormProps) {
   const headingId = useId();
   const register = useRegister();
   const [name, setName] = useState('');
@@ -105,6 +129,7 @@ export function RegistrationForm({ recordChallenge = false, captchaRequired, sou
         ...(token ? { captchaToken: token } : {}),
         ...(website ? { website } : {}),
       });
+      if (r.status === 'registered') savePass(r.passCode);
       setResult(r);
     } catch (err) {
       setResetKey((k) => k + 1);
@@ -127,24 +152,38 @@ export function RegistrationForm({ recordChallenge = false, captchaRequired, sou
           Show this pass at a participating truck during a giveaway event. One free ice cream per
           pass per event, while each event lasts.
         </Lede>
-        <PassQr value={result.passQr} code={result.passCode} />
+        <Issued>
+          <PassQr value={result.passQr} code={result.passCode} />
+        </Issued>
         <Banner tone="info">
-          Save this page or take a screenshot. {email.trim() || phone.trim()
-            ? 'We’ve also sent the pass to you, so you can find it later.'
-            : ''}{' '}
-          <a href={result.passUrl}>Open your pass page</a>
+          {canSendPass
+            ? 'We’ve sent you a copy too.'
+            : 'Take a screenshot as well. We can’t email or text passes yet.'}{' '}
+          <a href={passPath(result.passCode)}>Open your pass page</a>
         </Banner>
       </Wrap>
     );
   }
   if (result?.status === 'already_registered') {
+    const saved = savedPass();
     return (
       <Wrap id="register" aria-labelledby={headingId}>
         <H2 id={headingId}>You’re already registered</H2>
-        <Banner tone="success">
-          We’ve re-sent your existing pass to the contact details you registered with. Your pass
-          hasn’t changed, and we’ve added anything new you ticked.
+        <Banner tone={canSendPass ? 'success' : 'info'}>
+          {canSendPass
+            ? 'We’ve re-sent your existing pass to the contact details you registered with.'
+            : 'Use the pass you got when you first registered. We can’t email or text passes yet.'}{' '}
+          Your pass hasn’t changed, and we’ve added anything new you ticked.
+          {saved ? (
+            <>
+              {' '}
+              <a href={passPath(saved)}>Open the pass saved on this phone</a>
+            </>
+          ) : null}
         </Banner>
+        {!canSendPass && !saved ? (
+          <Lede>No pass to hand? Trucks also serve walk-ups until an event’s supply runs out.</Lede>
+        ) : null}
       </Wrap>
     );
   }
@@ -157,14 +196,24 @@ export function RegistrationForm({ recordChallenge = false, captchaRequired, sou
       <Form onSubmit={(e) => void submit(e)} noValidate>
         <Fieldset>
           <legend>I want to</legend>
-          <Check>
-            <input type="checkbox" checked={freeIceCream} onChange={(e) => setFreeIceCream(e.target.checked)} />
-            Get free ice cream at giveaway events
-          </Check>
-          <Check>
-            <input type="checkbox" checked={challenge} onChange={(e) => setChallenge(e.target.checked)} />
-            Join the World Record Challenge interest list
-          </Check>
+          <Choices>
+            <Choice>
+              <input type="checkbox" checked={freeIceCream} onChange={(e) => setFreeIceCream(e.target.checked)} />
+              <IceCream2 size={26} aria-hidden />
+              <span>Get free ice cream at giveaway events</span>
+              <Mark aria-hidden>
+                <Tick size={14} strokeWidth={3.5} />
+              </Mark>
+            </Choice>
+            <Choice>
+              <input type="checkbox" checked={challenge} onChange={(e) => setChallenge(e.target.checked)} />
+              <Trophy size={26} aria-hidden />
+              <span>Join the World Record Challenge interest list</span>
+              <Mark aria-hidden>
+                <Tick size={14} strokeWidth={3.5} />
+              </Mark>
+            </Choice>
+          </Choices>
           {touched && errors.interests ? <ErrorText role="alert">{errors.interests}</ErrorText> : null}
         </Fieldset>
 
@@ -228,7 +277,7 @@ export function RegistrationForm({ recordChallenge = false, captchaRequired, sou
           </Button>
           <Small>
             By registering you agree to our <a href="/terms">Terms</a> and{' '}
-            <a href="/privacy">Privacy Policy</a> (drafts pending legal review).
+            <a href="/privacy">Privacy Policy</a>.
           </Small>
         </Full>
       </Form>
@@ -238,27 +287,114 @@ export function RegistrationForm({ recordChallenge = false, captchaRequired, sou
 
 const Wrap = styled.section`
   display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
-  scroll-margin-top: 96px;
-  padding: ${({ theme }) => theme.space[5]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  box-shadow: inset 0 0 0 1px ${({ theme }) => theme.color.line};
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  max-width: 720px;
+  margin: 0 auto;
+  scroll-margin-top: 88px;
 `;
 
 const H2 = styled.h2`
-  font-size: 22px;
-  letter-spacing: -0.01em;
+  ${display}
+  font-size: clamp(40px, 11vw, 64px);
+  outline: none;
 `;
 
 const Lede = styled.p`
-  font-size: 15px;
+  max-width: 46ch;
+  font-size: 17px;
+  line-height: 1.45;
   color: ${({ theme }) => theme.color.textSecondary};
+`;
+
+const passIn = keyframes`
+  from {
+    transform: perspective(900px) translateY(-36px) rotateX(38deg);
+    opacity: 0;
+  }
+`;
+
+/** The new pass drops in from above, once. */
+const Issued = styled.div`
+  padding: 28px 20px;
+  border-radius: 28px;
+  background: ${paint.pink};
+  --pass-code: ${paint.ink};
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${passIn} 620ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  }
+`;
+
+const Choices = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+`;
+
+const Mark = styled.span`
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  svg {
+    opacity: 0;
+  }
+`;
+
+const Choice = styled.label`
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  gap: 22px;
+  min-height: 148px;
+  padding: 16px;
+  border-radius: 22px;
+  background: ${({ theme }) => theme.color.surfaceRaised};
+  box-shadow: inset 0 0 0 1.5px ${({ theme }) => theme.color.line2};
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms ${({ theme }) => theme.motion.easeOut};
+  &:active {
+    transform: scale(0.97);
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  &:has(input:checked) {
+    background: ${paint.sun};
+    color: ${paint.ink};
+    box-shadow: none;
+  }
+  &:has(input:checked) ${Mark} {
+    border-color: ${paint.ink};
+    background: ${paint.ink};
+    color: ${paint.sun};
+    svg {
+      opacity: 1;
+    }
+  }
+  &:has(input:focus-visible) {
+    outline: 3px solid ${({ theme }) => theme.color.accentPrimary};
+    outline-offset: 3px;
+  }
 `;
 
 const Form = styled.form`
   display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
+  gap: 20px;
   grid-template-columns: minmax(0, 1fr);
   @media (min-width: 640px) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -284,23 +420,24 @@ const Fieldset = styled.fieldset`
     grid-column: 1 / -1;
   }
   legend {
-    font-size: 14px;
+    margin-bottom: 10px;
+    font-size: 17px;
     font-weight: 700;
-    margin-bottom: 4px;
   }
 `;
 
 const Check = styled.label`
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-start;
-  font-size: 15px;
+  padding: 6px 0;
+  font-size: 16px;
   line-height: 1.4;
   input {
     flex: none;
-    width: 20px;
-    height: 20px;
-    margin-top: 1px;
+    width: 24px;
+    height: 24px;
+    margin-top: -1px;
     accent-color: ${({ theme }) => theme.color.accentPrimary};
   }
 `;
@@ -311,7 +448,8 @@ const ErrorText = styled.p`
 `;
 
 const Small = styled.p`
-  font-size: 12px;
+  font-size: 14px;
+  line-height: 1.45;
   color: ${({ theme }) => theme.color.textSecondary};
   a {
     text-decoration: underline;

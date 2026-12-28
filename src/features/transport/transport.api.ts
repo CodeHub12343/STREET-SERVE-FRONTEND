@@ -171,7 +171,8 @@ export interface Ride {
   completedAt: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
-  offerExpiresAt?: string | null;
+  /** When the current offer round ends. */
+  expiresAt?: string | null;
 }
 
 export interface RequestResult {
@@ -445,6 +446,31 @@ export function usePublicOperator(id: string) {
 // ─── Admin ──────────────────────────────────────────────────────────────────────────────────
 export function useTransportQueue() {
   return useQuery({ queryKey: keys.admin, queryFn: () => api.get<AdminQueue>(endpoints.transport.admin.queue) });
+}
+
+export interface RideCity {
+  slug: string;
+  name: string;
+  state: string;
+  /** StreetServes itself has launched there. Rides can only open in a launched city. */
+  live: boolean;
+  ridesOpen: boolean;
+}
+
+export function useRideCities() {
+  return useQuery({ queryKey: [...keys.admin, 'cities'], queryFn: () => api.get<RideCity[]>(endpoints.transport.admin.cities) });
+}
+
+export function useSetCityRides() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ slug, open }: { slug: string; open: boolean }) =>
+      api.put<{ slug: string; ridesOpen: boolean }>(endpoints.transport.admin.city(slug), open ? { open, legalReviewConfirmed: true } : { open }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.admin });
+      void qc.invalidateQueries({ queryKey: ['rideFund'] });
+    },
+  });
 }
 
 export function useTransportDecision() {

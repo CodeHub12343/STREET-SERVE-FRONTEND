@@ -113,7 +113,7 @@ export const rides = {
   driver: 'Driver keeps',
   fund: 'Ride fund gets',
   processing: 'Card processing',
-  note: 'Worked example, assuming a card fee of 2.9% + 30¢ paid by the driver. Rides open city by city after legal review.',
+  note: 'Worked example, assuming a card fee of 2.9% + 30¢ paid by the driver. Rides open city by city.',
   ctas: {
     impact: { label: 'See the ride fund', href: '/impact/rides' },
     drive: { label: 'Drive with us', href: '/operator' },
@@ -147,7 +147,7 @@ export const good = {
     {
       key: 'youth',
       title: 'First business, with a parent beside them.',
-      body: 'Future Entrepreneurs is a proposed program for young people to fundraise by selling, supervised by a parent or guardian. It isn’t open yet, and it needs legal review first.',
+      body: 'Future Entrepreneurs is a proposed program for young people to fundraise by selling, supervised by a parent or guardian. It isn’t open yet; we’re still building it.',
       link: { label: 'Read the proposal', href: '/future-entrepreneurs' },
     },
   ],

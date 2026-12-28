@@ -176,6 +176,21 @@ describe('registration form', () => {
     expect(await screen.findByRole('heading', { name: 'You’re already registered' })).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /QR code/ })).toBeNull();
   });
+
+  it('says a copy was sent only when the backend can send one', async () => {
+    const { RegistrationForm } = await import('./components/RegistrationForm');
+    for (const canSendPass of [false, true]) {
+      localStorage.clear();
+      handler = () => json({ status: 'already_registered' }, 201);
+      const { unmount } = withQuery(<RegistrationForm captchaRequired={false} canSendPass={canSendPass} />);
+      await fillForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Register' }));
+      await screen.findByRole('heading', { name: 'You’re already registered' });
+      expect(Boolean(screen.queryByText(/re-sent your existing pass/))).toBe(canSendPass);
+      expect(Boolean(screen.queryByText(/can’t email or text passes yet/))).toBe(!canSendPass);
+      unmount();
+    }
+  });
 });
 
 describe('campaign page', () => {

@@ -108,10 +108,6 @@ export function useProduct(id: string | undefined) {
   });
 }
 
-// The clickwrap bailment agreement version — must match the backend's SELLER_AGREEMENT_VERSION
-// (config/constants.ts). There's no discovery endpoint, so it's mirrored here; bump on change.
-const SELLER_AGREEMENT_VERSION = 'v1-2026-07';
-
 // ---- Seller Agreement (clickwrap gate, G10) ----
 export function useSellerAgreement() {
   const qc = useQueryClient();
@@ -122,11 +118,13 @@ export function useSellerAgreement() {
     staleTime: Infinity,
   });
   const accept = useMutation({
-    // Route is POST /seller-agreement/accept with { version } (AcceptAgreementBody).
-    mutationFn: () =>
-      isMapDemo
-        ? Promise.resolve()
-        : api.post(`${endpoints.sellerAgreement}/accept`, { version: SELLER_AGREEMENT_VERSION }),
+    // Route is POST /seller-agreement/accept with { version } (AcceptAgreementBody). The version comes
+    // from the server, so a new text there never leaves this screen accepting an old one.
+    mutationFn: async () => {
+      if (isMapDemo) return;
+      const { version } = await api.get<{ version: string }>(endpoints.agreement('bailment'));
+      await api.post(`${endpoints.sellerAgreement}/accept`, { version });
+    },
     onSuccess: () => qc.setQueryData(keys.sellerAgreement, true),
   });
   return { accepted: accepted.data ?? false, accept };

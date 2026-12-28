@@ -4,7 +4,7 @@
  * The live campaign dashboard (master spec §8.4).
  *
  * Every figure comes from the backend and starts at a true zero; nothing here is seeded, rounded
- * up, or animated from a made-up number. While a count is zero the tile says what happens next
+ * up, or animated from a made-up number. The free ice cream total leads; the rest read as a ledger. While a count is zero the tile says what happens next
  * instead of showing a bare "0" that reads like a failure.
  *
  * Free ice creams and qualifying sales are separate tiles from separate keys. The qualifying-sales
@@ -16,6 +16,8 @@ import { Building2, CalendarCheck, CalendarClock, IceCream2, MapPin, Truck, User
 import type { ReactNode } from 'react';
 import { Skeleton } from '@/components/feedback/Skeleton';
 import { useCampaignStats, type CampaignStats } from '../campaigns.api';
+import { display } from '@/features/marketing/landing/kit/type';
+import { paint } from '@/features/marketing/landing/palette';
 import { count } from '../format';
 
 interface Tile {
@@ -85,15 +87,7 @@ export function tilesFor(s: CampaignStats): Tile[] {
 export function CampaignDashboard() {
   const { data, isLoading, isError } = useCampaignStats();
 
-  if (isLoading) {
-    return (
-      <Grid aria-busy="true">
-        {Array.from({ length: 7 }, (_, i) => (
-          <Skeleton key={i} $h="112px" $radius={16} />
-        ))}
-      </Grid>
-    );
-  }
+  if (isLoading) return <Skeleton $h="520px" $radius={24} />;
   if (isError || !data) {
     return (
       <Unavailable role="status">
@@ -102,18 +96,30 @@ export function CampaignDashboard() {
     );
   }
 
+  const [lead, ...rest] = tilesFor(data);
   return (
     <div>
-      <Grid>
-        {tilesFor(data).map((t) => (
-          <TileCard key={t.key} data-testid={`campaign-tile-${t.key}`}>
-            <TileIcon>{t.icon}</TileIcon>
-            <Value className="tnum">{count(t.value)}</Value>
-            <Label>{t.label}</Label>
-            {t.value === 0 ? <Zero>{t.zero}</Zero> : t.detail ? <Zero>{t.detail}</Zero> : null}
-          </TileCard>
-        ))}
-      </Grid>
+      <Board>
+        <Lead data-testid={`campaign-tile-${lead!.key}`}>
+          <p>{lead!.label}</p>
+          <LeadValue className="tnum" $long={count(lead!.value).length > 5}>
+            {count(lead!.value)}
+          </LeadValue>
+          {lead!.value === 0 ? <p>{lead!.zero}</p> : null}
+        </Lead>
+        <Ledger>
+          {rest.map((t) => (
+            <Line key={t.key} data-testid={`campaign-tile-${t.key}`}>
+              {t.icon}
+              <div>
+                <Label>{t.label}</Label>
+                {t.value === 0 ? <Zero>{t.zero}</Zero> : t.detail ? <Zero>{t.detail}</Zero> : null}
+              </div>
+              <Value className="tnum">{count(t.value)}</Value>
+            </Line>
+          ))}
+        </Ledger>
+      </Board>
 
       {data.qualifyingSales ? (
         <Qualifying data-testid="campaign-qualifying" aria-label="Record attempt qualifying sales">
@@ -139,49 +145,66 @@ export function CampaignDashboard() {
   );
 }
 
-const Grid = styled.div`
+const Board = styled.div`
   display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   ${({ theme }) => theme.media.md} {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 48px;
   }
 `;
 
-const TileCard = styled.div`
+const Lead = styled.div`
   display: grid;
-  align-content: start;
-  gap: 4px;
-  min-width: 0;
-  padding: ${({ theme }) => theme.space[4]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 1px solid ${({ theme }) => theme.color.line};
+  align-content: space-between;
+  gap: 20px;
+  min-height: 260px;
+  padding: 24px;
+  border-radius: 28px;
+  background: ${paint.sun};
+  color: ${paint.ink};
+  font-size: 17px;
+  font-weight: 700;
 `;
 
-const TileIcon = styled.span`
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  color: ${({ theme }) => theme.color.accentPrimaryText};
-  background: ${({ theme }) => theme.color.surfaceRaised2};
+const LeadValue = styled.p<{ $long: boolean }>`
+  ${display}
+  font-size: ${({ $long }) => ($long ? 'clamp(64px, 20vw, 128px)' : 'clamp(120px, 40vw, 208px)')};
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+`;
+
+const Ledger = styled.div`
+  display: grid;
+  align-content: center;
+`;
+
+const Line = styled.div`
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+  padding: 12px 0;
+  border-bottom: 1px solid ${({ theme }) => theme.color.line2};
+  &:last-child {
+    border-bottom: 0;
+  }
   > svg {
     flex: none;
+    color: ${({ theme }) => theme.color.accentPrimaryText};
   }
 `;
 
 const Value = styled.p`
-  font-family: ${({ theme }) => theme.typography.fontDisplay};
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  ${display}
+  font-size: 34px;
   color: ${({ theme }) => theme.color.textPrimary};
 `;
 
 const Label = styled.p`
-  font-size: 13px;
+  font-size: 16px;
+  line-height: 1.3;
   font-weight: 700;
   color: ${({ theme }) => theme.color.textPrimary};
 `;

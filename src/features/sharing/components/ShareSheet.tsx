@@ -13,6 +13,7 @@ import styled from 'styled-components';
 import { Copy, Facebook, MessageCircle, MessageSquare, Share2, Instagram, Music2, AtSign } from 'lucide-react';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { Button } from '@/components/primitives/Button';
+import { paint } from '@/features/marketing/landing/palette';
 import { PLATFORM_LABEL, STAGE_HELP, STAGE_LABELS } from '../content';
 import { useRecordShareIntent, type JoinResult, type SharePlatform } from '../sharing.api';
 
@@ -115,35 +116,40 @@ export function ShareSheet({ link }: { link: JoinResult }) {
 
 const Root = styled.section`
   display: grid;
-  gap: 14px;
+  gap: 18px;
 `;
+/** The post as it will arrive: a sent message. */
 const Preview = styled.div`
-  border: 1px solid ${({ theme }) => theme.color.line};
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  padding: 12px 14px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
+  display: grid;
+  gap: 8px;
 `;
 const PreviewLabel = styled.p`
-  font-size: 12px;
+  font-size: 14px;
   color: ${({ theme }) => theme.color.textSecondary};
-  margin-bottom: 6px;
 `;
 const PreviewText = styled.p`
-  font-size: 15px;
+  padding: 14px 16px;
+  border-radius: 22px 22px 6px 22px;
+  background: ${paint.blue};
+  color: ${paint.white};
+  font-size: 16px;
   line-height: 1.45;
   overflow-wrap: anywhere;
 `;
 const Grid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
   button {
+    min-height: 56px;
     justify-content: flex-start;
-    gap: 8px;
+    gap: 10px;
+    font-size: 15px;
+    text-align: left;
   }
 `;
 const Note = styled.p`
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 14px;
+  line-height: 1.45;
   color: ${({ theme }) => theme.color.textSecondary};
 `;

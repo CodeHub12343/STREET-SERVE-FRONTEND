@@ -9,330 +9,383 @@
  * rendered page for enrolment wording and for any field that asks about a child.
  */
 import styled from 'styled-components';
-import { Check, GraduationCap, ShieldCheck } from 'lucide-react';
+import { useTravel, Band, BandInner, Body, H1, H2s } from '@/features/marketing/landing/kit/page';
+import { display, Lede, pill, Wrap } from '@/features/marketing/landing/kit/type';
+import { paint } from '@/features/marketing/landing/palette';
 import { youthContent as c } from '../content';
 import { FundraisingCalculator } from './FundraisingCalculator';
 import { InterestForm } from './InterestForm';
 
+const TILE = [paint.pink, paint.sun, paint.mint, paint.mist];
+
 export function FutureEntrepreneursPage() {
+  const road = useTravel<HTMLOListElement>('--lit', 0.6);
+  const stairs = useTravel<HTMLOListElement>('--climb', 0.9);
   return (
-    <Page>
-      <Hero>
-        <Badge>
-          <GraduationCap size={16} aria-hidden />
-          {c.eyebrow}
-        </Badge>
-        <Name>{c.name}</Name>
-        <H1>{c.h1}</H1>
-        <Lede>{c.intro}</Lede>
-        <NotOpen role="note" data-testid="youth-not-open">
-          <strong>Not open for enrolment.</strong> {c.notOpen}
-        </NotOpen>
-        <JumpLink href="#interest">Join an interest list (adults)</JumpLink>
-        <Slogan>“{c.slogan}”</Slogan>
-      </Hero>
+    <div>
+      <Band $bg={paint.mint} $ink={paint.ink}>
+        <BandInner>
+          <Name>{c.name}</Name>
+          <H1>{c.h1}</H1>
+          <Lede>{c.intro}</Lede>
+          <NotOpen role="note" data-testid="youth-not-open">
+            <strong>Not open for enrolment.</strong> {c.notOpen}
+          </NotOpen>
+          <JumpLink href="#interest">Join an interest list (adults)</JumpLink>
+        </BandInner>
+      </Band>
 
       <Section aria-labelledby="how-title">
-        <H2 id="how-title">{c.howTitle}</H2>
-        <Steps>
-          {c.how.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </Steps>
+        <Inner>
+          <H2s id="how-title">{c.howTitle}</H2s>
+          <Road ref={road}>
+            {c.how.map((s, i) => (
+              <li key={s}>
+                <b aria-hidden>{i + 1}</b>
+                <p>{s}</p>
+              </li>
+            ))}
+          </Road>
+        </Inner>
       </Section>
 
-      <Section aria-labelledby="goals-title">
-        <H2 id="goals-title">{c.goalsTitle}</H2>
-        <Chips>
-          {c.goals.map((g) => (
-            <li key={g}>{g}</li>
-          ))}
-        </Chips>
-      </Section>
+      <Goals aria-labelledby="goals-title">
+        <Inner>
+          <H2s id="goals-title">{c.goalsTitle}</H2s>
+          <ul>
+            {c.goals.map((g) => (
+              <li key={g}>{g}</li>
+            ))}
+          </ul>
+        </Inner>
+      </Goals>
 
       <Section aria-labelledby="money-title">
-        <H2 id="money-title">{c.moneyTitle}</H2>
-        <Body>{c.money}</Body>
-        <Body>{c.contributionsNote}</Body>
+        <Inner>
+          <H2s id="money-title">{c.moneyTitle}</H2s>
+          <Body>{c.money}</Body>
+          <FundraisingCalculator />
+          <Body>{c.contributionsNote}</Body>
+        </Inner>
       </Section>
 
-      <FundraisingCalculator />
-
-      <Section aria-labelledby="products-title">
-        <H2 id="products-title">{c.productsTitle}</H2>
-        <Cards>
-          {c.products.map((p) => (
-            <Card key={p.title}>
-              <strong>{p.title}</strong>
-              <span>{p.body}</span>
-            </Card>
-          ))}
-        </Cards>
+      <Section $flush aria-labelledby="products-title">
+        <Inner>
+          <H2s id="products-title">{c.productsTitle}</H2s>
+          <Tiles>
+            {c.products.map((p, i) => (
+              <li key={p.title} style={{ background: TILE[(i + (i >> 1)) % TILE.length] }}>
+                <strong>{p.title}</strong>
+                <span>{p.body}</span>
+              </li>
+            ))}
+          </Tiles>
+        </Inner>
       </Section>
 
-      <Section aria-labelledby="levels-title">
-        <H2 id="levels-title">{c.levelsTitle}</H2>
-        <Body>{c.levelsNote}</Body>
-        <TableWrap>
-          <Table>
-            <thead>
-              <tr>
-                <th scope="col">Level (proposed)</th>
-                <th scope="col">Max inventory value</th>
-                <th scope="col">Proposed unlock</th>
-              </tr>
-            </thead>
-            <tbody>
-              {c.levels.map((l) => (
-                <tr key={l.name}>
-                  <th scope="row">{l.name}</th>
-                  <td className="tnum">{l.max}</td>
-                  <td>{l.unlock}</td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableWrap>
+      <Section $flush aria-labelledby="levels-title">
+        <Inner>
+          <H2s id="levels-title">{c.levelsTitle}</H2s>
+          <Body>{c.levelsNote}</Body>
+          <Stairs ref={stairs}>
+            {c.levels.map((l, i) => (
+              <li key={l.name}>
+                <Tread
+                  style={
+                    { '--w': `${38 + (i * 62) / (c.levels.length - 1)}%` } as React.CSSProperties
+                  }
+                >
+                  <b>{l.max}</b>
+                </Tread>
+                <strong>{l.name}</strong>
+                <span>{l.unlock}</span>
+              </li>
+            ))}
+          </Stairs>
+        </Inner>
       </Section>
 
-      <Section aria-labelledby="safety-title">
-        <H2 id="safety-title">
-          <ShieldCheck size={24} aria-hidden /> {c.safetyTitle}
-        </H2>
-        <Ticks>
-          {c.safety.map((s) => (
-            <li key={s}>
-              <Check size={18} aria-hidden />
-              <span>{s}</span>
-            </li>
-          ))}
-        </Ticks>
-      </Section>
+      <Safety aria-labelledby="safety-title">
+        <Inner>
+          <H2s id="safety-title">{c.safetyTitle}</H2s>
+          <ul>
+            {c.safety.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </Inner>
+      </Safety>
 
       <Section aria-labelledby="sponsor-title">
-        <H2 id="sponsor-title">{c.sponsorTitle}</H2>
-        <Body>{c.sponsorBody}</Body>
-        <Chips>
-          {c.sponsorLevels.map((l) => (
-            <li key={l.slug}>
-              <b className="tnum">{l.amount}</b> {l.label}
-            </li>
-          ))}
-        </Chips>
+        <Inner>
+          <H2s id="sponsor-title">{c.sponsorTitle}</H2s>
+          <Body>{c.sponsorBody}</Body>
+          <Levels>
+            {c.sponsorLevels.map((l) => (
+              <li key={l.slug}>
+                <b>{l.amount}</b> <span>{l.label}</span>
+              </li>
+            ))}
+          </Levels>
+          <InterestForm />
+          <Closing>{c.slogan}</Closing>
+        </Inner>
       </Section>
-
-      <InterestForm />
-
-      <Closing>{c.closing}</Closing>
-    </Page>
+    </div>
   );
 }
 
-const Page = styled.div`
+const Inner = styled(Wrap)`
   display: grid;
-  gap: ${({ theme }) => theme.space[6]}px;
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: ${({ theme }) => theme.space[5]}px ${({ theme }) => theme.space[4]}px ${({ theme }) => theme.space[7]}px;
-`;
-
-const Hero = styled.header`
-  display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
-  padding: ${({ theme }) => theme.space[5]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) =>
-    `linear-gradient(160deg, color-mix(in srgb, ${theme.color.accentPrimary} 12%, ${theme.color.surfaceRaised}), ${theme.color.surfaceRaised})`};
-  border: 1px solid ${({ theme }) => `color-mix(in srgb, ${theme.color.accentPrimary} 26%, ${theme.color.line})`};
-`;
-
-const Badge = styled.span`
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: ${({ theme }) => theme.radius.pill}px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: ${({ theme }) => theme.color.accentPrimaryText};
-  background: ${({ theme }) => theme.color.surfaceRaised2};
-  svg {
-    flex: none;
+  gap: 26px;
+  > * {
+    min-width: 0;
   }
 `;
 
 const Name = styled.p`
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 800;
-  color: ${({ theme }) => theme.color.accentPrimaryText};
-`;
-
-const H1 = styled.h1`
-  font-family: ${({ theme }) => theme.typography.fontDisplay};
-  font-size: clamp(30px, 6vw, 52px);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-`;
-
-const Lede = styled.p`
-  font-size: 18px;
-  line-height: 1.55;
-  max-width: 760px;
 `;
 
 const NotOpen = styled.p`
+  max-width: 62ch;
+  padding: 20px;
+  border-radius: 20px;
+  background: ${paint.navy};
+  color: ${paint.white};
   font-size: 15px;
   line-height: 1.55;
-  padding: ${({ theme }) => theme.space[3]}px ${({ theme }) => theme.space[4]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  border: 1px solid ${({ theme }) => theme.color.statusWarning};
-  background: ${({ theme }) => `color-mix(in srgb, ${theme.color.statusWarning} 10%, ${theme.color.surfaceRaised})`};
+  strong {
+    ${display}
+    display: block;
+    margin-bottom: 8px;
+    font-size: 25px;
+  }
 `;
 
 const JumpLink = styled.a`
+  ${pill}
   justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 12px 20px;
-  border-radius: 999px;
-  font-weight: 700;
-  color: #fff;
-  background: ${({ theme }) => theme.color.accentPrimary};
+  background: ${paint.ink};
+  border-color: ${paint.ink};
+  color: ${paint.white};
 `;
 
-const Slogan = styled.p`
-  font-size: 16px;
-  font-style: italic;
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
-
-const Section = styled.section`
-  display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
-  min-width: 0;
-`;
-
-const H2 = styled.h2`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: ${({ theme }) => theme.typography.fontDisplay};
-  font-size: clamp(22px, 3.4vw, 30px);
-  letter-spacing: -0.01em;
-  svg {
-    flex: none;
-    color: ${({ theme }) => theme.color.accentPrimaryText};
+const Section = styled.section<{ $flush?: boolean }>`
+  overflow-x: clip;
+  padding: ${({ $flush }) => ($flush ? '0 0 56px' : '56px 0')};
+  ${({ theme }) => theme.media.md} {
+    padding: ${({ $flush }) => ($flush ? '0 0 96px' : '96px 0')};
   }
 `;
 
-const Body = styled.p`
-  font-size: 16px;
-  line-height: 1.6;
-  color: ${({ theme }) => theme.color.textSecondary};
-  max-width: 780px;
-`;
-
-const Steps = styled.ol`
-  margin: 0;
-  padding-left: 22px;
+const Road = styled.ol`
+  --lit: 1;
+  position: relative;
   display: grid;
-  gap: 8px;
-  font-size: 16px;
-  line-height: 1.5;
-`;
-
-const Chips = styled.ul`
-  list-style: none;
+  gap: 30px;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  list-style: none;
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: 24px;
+    bottom: 24px;
+    left: 22px;
+    width: 5px;
+    border-radius: 5px;
+    background: ${({ theme }) => theme.color.line2};
+  }
+  &::after {
+    background: ${paint.brick};
+    transform-origin: top;
+    transform: scaleY(var(--lit));
+  }
   li {
-    padding: 8px 14px;
-    border-radius: 999px;
-    font-size: 14px;
-    background: ${({ theme }) => theme.color.surfaceRaised};
-    border: 1px solid ${({ theme }) => theme.color.line};
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 49px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  b {
+    ${display}
+    display: grid;
+    place-items: center;
+    width: 49px;
+    height: 49px;
+    border-radius: 50%;
+    background: ${paint.brick};
+    color: ${paint.white};
+    font-size: 23px;
+  }
+  p {
+    max-width: 40ch;
+    padding-top: 10px;
+    font-size: 18px;
+    line-height: 1.4;
+    font-weight: 600;
+    text-wrap: pretty;
   }
 `;
 
-const Cards = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.space[2]}px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+const Goals = styled.section`
+  padding: 56px 0;
+  background: ${paint.sun};
+  color: ${paint.ink};
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    ${display}
+    padding: 11px 0;
+    font-size: clamp(25px, 7vw, 46px);
+    line-height: 1.06;
+    text-wrap: balance;
+  }
+  li + li {
+    border-top: 2px solid ${paint.ink};
+  }
+  ${({ theme }) => theme.media.md} {
+    ul {
+      columns: 2;
+      column-gap: 64px;
+    }
+    li {
+      break-inside: avoid;
+      font-size: 32px;
+    }
+  }
 `;
 
-const Card = styled.div`
+const Tiles = styled.ul`
   display: grid;
-  gap: 4px;
-  padding: ${({ theme }) => theme.space[3]}px ${({ theme }) => theme.space[4]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 1px solid ${({ theme }) => theme.color.line};
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  ${({ theme }) => theme.media.md} {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  li {
+    display: grid;
+    align-content: space-between;
+    gap: 22px;
+    min-height: 164px;
+    padding: 16px;
+    border-radius: 20px;
+    color: ${paint.ink};
+  }
+  strong {
+    ${display}
+    font-size: 23px;
+    line-height: 1.05;
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
   span {
     font-size: 14px;
-    color: ${({ theme }) => theme.color.textSecondary};
+    line-height: 1.35;
   }
 `;
 
-const TableWrap = styled.div`
-  overflow-x: auto;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  border: 1px solid ${({ theme }) => theme.color.line};
-`;
-
-const Table = styled.table`
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 15px;
-  th,
-  td {
-    text-align: left;
-    padding: 10px 14px;
-    border-bottom: 1px solid ${({ theme }) => theme.color.line};
-    vertical-align: top;
-  }
-  thead th {
-    font-size: 13px;
-    color: ${({ theme }) => theme.color.textSecondary};
-    background: ${({ theme }) => theme.color.surfaceRaised};
-  }
-  tbody th {
-    font-weight: 700;
-  }
-  tr:last-child th,
-  tr:last-child td {
-    border-bottom: 0;
-  }
-`;
-
-const Ticks = styled.ul`
-  list-style: none;
+const Stairs = styled.ol`
+  --climb: 1;
+  display: grid;
+  gap: 20px;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 10px;
+  list-style: none;
   li {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-    font-size: 16px;
-    line-height: 1.5;
+    display: grid;
+    gap: 3px;
   }
-  svg {
-    flex: none;
-    margin-top: 3px;
-    color: ${({ theme }) => theme.color.statusLive};
+  strong {
+    margin-top: 6px;
+    font-size: 18px;
+  }
+  span {
+    font-size: 15px;
+    line-height: 1.4;
+    color: ${({ theme }) => theme.color.textSecondary};
+  }
+`;
+
+const Tread = styled.div`
+  width: calc(34% + (var(--w) - 34%) * var(--climb));
+  padding: 14px 16px;
+  border-radius: 4px 14px 14px 4px;
+  background: ${paint.navyRaised};
+  box-shadow: inset 0 -7px 0 ${paint.brick};
+  color: ${paint.white};
+  b {
+    ${display}
+    font-size: 31px;
+    font-variant-numeric: tabular-nums;
+  }
+`;
+
+const Safety = styled.section`
+  padding: 56px 0;
+  background: ${paint.navy};
+  color: ${paint.white};
+  ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    max-width: 58ch;
+    padding: 18px 0;
+    font-size: 18px;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  li + li {
+    border-top: 1px solid rgba(255, 255, 255, 0.24);
+  }
+  ${({ theme }) => theme.media.md} {
+    padding: 96px 0;
+  }
+`;
+
+const Levels = styled.ul`
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: grid;
+    grid-template-columns: minmax(112px, auto) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid ${({ theme }) => theme.color.line};
+  }
+  b {
+    ${display}
+    font-size: 32px;
+    font-variant-numeric: tabular-nums;
+  }
+  span {
+    font-size: 16px;
+    line-height: 1.3;
   }
 `;
 
 const Closing = styled.p`
-  font-size: 20px;
-  font-weight: 800;
-  text-align: center;
+  ${display}
+  max-width: 24ch;
+  padding-top: 20px;
+  font-size: clamp(27px, 7.6vw, 48px);
+  line-height: 1.08;
+  text-wrap: balance;
 `;

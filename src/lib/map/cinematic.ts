@@ -11,6 +11,8 @@ import { getBasemapPalette } from './palette';
 
 /** Dusk camera preset (hero spec §3 adapted for utility: shallower pitch, subtle bearing). */
 export const CINEMATIC_CAMERA = { pitch: 48, bearing: -12 } as const;
+/** The product map's street view: steep enough that a truck stands up off the road. */
+export const STREET_CAMERA = { pitch: 56, bearing: -18 } as const;
 export const FLAT_CAMERA = { pitch: 0, bearing: 0 } as const;
 
 export const EASE_DECELERATE = (x: number) => 1 - Math.pow(1 - x, 3);
@@ -45,15 +47,16 @@ export function installCinematicLayers(map: MapboxMap, mode: ThemeMode): void {
         source: 'composite',
         'source-layer': 'building',
         filter: ['==', ['get', 'extrude'], 'true'],
-        minzoom: 14,
+        minzoom: 13,
         paint: {
           'fill-extrusion-color': p.buildingExtrusion,
-          'fill-extrusion-height': ['get', 'height'],
-          'fill-extrusion-base': ['get', 'min_height'],
-          // Fade extrusions in across a zoom band so entering 3D never pops.
-          'fill-extrusion-opacity': 0.55,
+          // The city grows out of the ground as you come down to it, instead of popping in.
+          'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 13, 0, 14.4, ['get', 'height']],
+          'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 13, 0, 14.4, ['get', 'min_height']],
+          'fill-extrusion-opacity': 0.72,
         },
-      });
+        // Under the first label, so street names stay readable over the buildings.
+      }, map.getStyle()?.layers.find((l) => l.type === 'symbol')?.id);
     }
   } catch {
     /* no composite/building source — stay flat */

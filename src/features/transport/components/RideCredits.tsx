@@ -10,12 +10,11 @@
  */
 import { useState } from 'react';
 import styled from 'styled-components';
-import { Gift, HeartHandshake, Ticket } from 'lucide-react';
 import { Banner } from '@/components/feedback/Banner';
 import { Button } from '@/components/primitives/Button';
 import { Input } from '@/components/primitives/Input';
 import { Select } from '@/components/primitives/Select';
-import { Switch } from '@/components/primitives/Switch';
+import { display } from '@/features/marketing/landing/kit/type';
 import { PaymentSheet } from '@/features/payments';
 import { AppApiError } from '@/lib/api/errors';
 import { formatCents } from '@/lib/money';
@@ -29,6 +28,7 @@ import {
   type AttestReason,
   type RideCredits,
 } from '../transport.api';
+import { BigButton, Choices, GiftBand, Mid, Sheet, Small as Fine, Text as Muted, ToggleRow } from './parts';
 
 function errorText(err: unknown): string {
   if (err instanceof AppApiError) return err.message;
@@ -73,11 +73,8 @@ export function RideCreditsPanel({
 
   return (
     <Panel aria-labelledby="credit-h">
-      <Head>
-        <Ticket size={18} aria-hidden />
-        <H3 id="credit-h">{fundCopy.creditsTitle}</H3>
-        <Amount>{formatCents(d.coverage.creditCents)}</Amount>
-      </Head>
+      <H3 id="credit-h">{fundCopy.creditsTitle}</H3>
+      <Amount className="tnum">{formatCents(d.coverage.creditCents)}</Amount>
       <Muted>{fundCopy.creditsIntro}</Muted>
       {live.length ? (
         <List>
@@ -119,7 +116,7 @@ export function RideCreditsPanel({
         <Muted>{blocker}</Muted>
       ) : (
         <>
-          <Switch checked={useCredit} onChange={onUseCredit} label={fundCopy.useCredit} />
+          <ToggleRow checked={useCredit} onChange={onUseCredit} label={fundCopy.useCredit} />
           {useCredit ? <Muted>{fundCopy.useCreditHelp(formatCents(cover))} {fundCopy.driverPaid}</Muted> : null}
         </>
       )}
@@ -143,10 +140,7 @@ export function SponsorRideSheet({ city }: { city: string }) {
   if (done) {
     return (
       <Panel aria-labelledby="sponsor-h">
-        <Head>
-          <HeartHandshake size={18} aria-hidden />
-          <H3 id="sponsor-h">{fundCopy.sponsorTitle}</H3>
-        </Head>
+        <H3 id="sponsor-h">{fundCopy.sponsorTitle}</H3>
         <Banner tone="success">{fundCopy.sponsorThanks}</Banner>
         <Button variant="tertiary" size="compact" onClick={() => setDone(false)}>
           Sponsor another ride
@@ -172,7 +166,7 @@ export function SponsorRideSheet({ city }: { city: string }) {
   }
 
   return (
-    <Panel
+    <GiftBand
       as="form"
       id="sponsor"
       aria-labelledby="sponsor-h"
@@ -184,33 +178,16 @@ export function SponsorRideSheet({ city }: { city: string }) {
         );
       }}
     >
-      <Head>
-        <Gift size={18} aria-hidden />
-        <H3 id="sponsor-h">{fundCopy.sponsorTitle}</H3>
-      </Head>
+      <Mid id="sponsor-h">{fundCopy.sponsorTitle}</Mid>
       <Muted>{fundCopy.sponsorIntro}</Muted>
-      <Presets role="radiogroup" aria-label="Amount">
-        {PRESETS.map((c) => (
-          <Chip key={c} type="button" role="radio" aria-checked={amount === c} $on={amount === c} onClick={() => setAmount(c)}>
-            {formatCents(c)}
-          </Chip>
-        ))}
-      </Presets>
-      <Select
-        label="Giving as"
-        value={kind}
-        onChange={(e) => setKind(e.target.value as 'individual' | 'business')}
-        options={[
-          { value: 'individual', label: 'Myself' },
-          { value: 'business', label: 'A business' },
-        ]}
-      />
+      <Choices label="Amount" value={amount} onChange={setAmount} options={PRESETS.map((c) => ({ value: c, label: formatCents(c) }))} />
+      <Choices label="Giving as" value={kind === 'business' ? 1 : 0} onChange={(v) => setKind(v ? 'business' : 'individual')} options={[{ value: 0, label: 'Myself' }, { value: 1, label: 'A business' }]} />
       {kind === 'business' ? <Input label={fundCopy.sponsorBusinessName} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} /> : null}
       {sponsor.isError ? <Banner tone="warning">{errorText(sponsor.error)}</Banner> : null}
-      <Button type="submit" loading={sponsor.isPending} disabled={kind === 'business' && name.trim().length < 2}>
+      <BigButton type="submit" disabled={sponsor.isPending || (kind === 'business' && name.trim().length < 2)} aria-busy={sponsor.isPending}>
         Give {formatCents(amount)} to the ride fund
-      </Button>
-    </Panel>
+      </BigButton>
+    </GiftBand>
   );
 }
 
@@ -237,10 +214,7 @@ export function PartnerIssuePanel() {
         );
       }}
     >
-      <Head>
-        <HeartHandshake size={18} aria-hidden />
-        <H3 id="partner-h">{fundCopy.partnerTitle}</H3>
-      </Head>
+      <H3 id="partner-h">{fundCopy.partnerTitle}</H3>
       <Muted>
         {fundCopy.partnerIntro} {p.name}: {formatCents(left)} left of {formatCents(p.monthlyIssueCapCents)} this month, up to{' '}
         {formatCents(p.perRecipientMonthlyCents)} per person.
@@ -257,62 +231,27 @@ export function PartnerIssuePanel() {
   );
 }
 
-const Panel = styled.section`
-  display: grid;
-  gap: 10px;
-  padding: 16px;
-  border: 1px solid ${({ theme }) => theme.color.line};
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  min-width: 0;
-`;
-const Head = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: ${({ theme }) => theme.color.accentPrimary};
+const Panel = styled(Sheet)`
+  gap: 14px;
 `;
 const H3 = styled.h3`
-  margin: 0;
-  font-size: 16px;
-  color: ${({ theme }) => theme.color.textPrimary};
-  flex: 1;
+  ${display}
+  font-size: 26px;
 `;
 const Amount = styled.strong`
-  color: ${({ theme }) => theme.color.textPrimary};
+  ${display}
+  font-size: clamp(52px, 16vw, 72px);
+  line-height: 0.95;
 `;
 const Attest = styled.form`
   display: grid;
-  gap: 8px;
+  gap: 12px;
 `;
 const List = styled.ul`
+  list-style: none;
   margin: 0;
-  padding-left: 18px;
-  font-size: 14px;
-`;
-const Presets = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
-const Chip = styled.button<{ $on: boolean }>`
-  min-height: 44px;
-  min-width: 72px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme, $on }) => ($on ? theme.color.accentPrimary : theme.color.line)};
-  background: transparent;
-  color: ${({ theme }) => theme.color.textPrimary};
-  font-weight: ${({ $on }) => ($on ? 700 : 500)};
-  cursor: pointer;
-`;
-const Muted = styled.p`
-  margin: 0;
-  font-size: 14px;
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
-const Fine = styled.p`
-  margin: 0;
-  font-size: 13px;
-  color: ${({ theme }) => theme.color.textSecondary};
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
 `;

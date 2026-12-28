@@ -8,6 +8,8 @@
 import Link from 'next/link';
 import styled from 'styled-components';
 import { Skeleton } from '@/components/feedback/Skeleton';
+import { display } from '@/features/marketing/landing/kit/type';
+import { paint } from '@/features/marketing/landing/palette';
 import { usePass } from '../campaigns.api';
 import { PassQr } from './PassQr';
 
@@ -18,23 +20,31 @@ export function PassPage({ code }: { code: string }) {
       {isLoading ? (
         <Skeleton $h="360px" $radius={16} />
       ) : isError || !data ? (
-        <Card>
+        <Missing>
           <h1>Pass not found</h1>
           <p>
             Check the link in your message, or <Link href="/ice-cream-giveaway#register">register again</Link>{' '}
-            — if you’re already registered we’ll re-send your pass.
+            with the same details to look yourself up.
           </p>
-        </Card>
+        </Missing>
       ) : (
         <Card>
-          <Eyebrow>{data.campaignName}</Eyebrow>
-          <h1>{data.firstName}’s giveaway pass</h1>
-          <p>Show this at a participating truck during a giveaway event. One free ice cream per pass per event.</p>
-          <PassQr value={data.passQr} code={data.passCode} size={280} />
-          <Link href="/ice-cream-giveaway">See giveaway dates</Link>
-          <Small>{data.disclaimer}</Small>
+          <Top>
+            <p>{data.campaignName}</p>
+            <h1>{data.firstName}’s giveaway pass</h1>
+          </Top>
+          <Scan>
+            <PassQr value={data.passQr} code={data.passCode} size={280} />
+            <p>Show this at a participating truck during a giveaway event. One free ice cream per pass per event.</p>
+          </Scan>
         </Card>
       )}
+      {data ? (
+        <After>
+          <Link href="/ice-cream-giveaway">See giveaway dates</Link>
+          <p>{data.disclaimer}</p>
+        </After>
+      ) : null}
     </Wrap>
   );
 }
@@ -45,33 +55,82 @@ const Wrap = styled.div`
   padding: ${({ theme }) => theme.space[5]}px ${({ theme }) => theme.space[4]}px;
 `;
 
-const Card = styled.div`
+/** One tall ticket: name above the tear line, code below it, sized to fill a phone. */
+const Card = styled.article`
+  overflow: hidden;
+  border-radius: 30px;
+  background: ${paint.pink};
+  color: ${paint.ink};
+  --pass-code: ${paint.ink};
+  --tear: 148px;
+  mask:
+    radial-gradient(circle 13px at 0 var(--tear), transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 13px at 100% var(--tear), transparent 98%, #000) right / 51% 100% no-repeat;
+`;
+
+const Top = styled.header`
   display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
-  justify-items: center;
-  text-align: center;
-  padding: ${({ theme }) => theme.space[5]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  border: 1px solid ${({ theme }) => theme.color.line};
+  align-content: center;
+  gap: 8px;
+  height: 148px;
+  padding: 0 24px;
+  border-bottom: 2px dashed ${paint.ink};
+  p {
+    font-size: 15px;
+    font-weight: 700;
+  }
   h1 {
-    font-size: 24px;
+    ${display}
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: clamp(28px, 8vw, 36px);
+    overflow-wrap: anywhere;
+  }
+`;
+
+const Scan = styled.div`
+  display: grid;
+  gap: 20px;
+  padding: 28px 24px 30px;
+  text-align: center;
+  > p {
+    font-size: 16px;
+    line-height: 1.4;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+`;
+
+const Missing = styled.div`
+  display: grid;
+  gap: 14px;
+  padding: 48px 0;
+  font-size: 17px;
+  line-height: 1.5;
+  h1 {
+    ${display}
+    font-size: 44px;
   }
   a {
     font-weight: 700;
+    text-decoration: underline;
     color: ${({ theme }) => theme.color.accentPrimaryText};
   }
 `;
 
-const Eyebrow = styled.p`
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: ${({ theme }) => theme.color.accentPrimaryText};
-`;
-
-const Small = styled.p`
-  font-size: 12px;
+const After = styled.div`
+  display: grid;
+  gap: 16px;
+  padding: 24px 4px 0;
+  font-size: 13px;
+  line-height: 1.5;
   color: ${({ theme }) => theme.color.textSecondary};
+  a {
+    font-size: 17px;
+    font-weight: 700;
+    text-decoration: underline;
+    color: ${({ theme }) => theme.color.accentPrimaryText};
+  }
 `;

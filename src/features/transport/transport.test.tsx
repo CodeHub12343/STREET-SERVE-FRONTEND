@@ -23,6 +23,8 @@ import { ReceiptView } from './components/ReceiptView';
 import { RideScreen } from './components/RideScreen';
 import { DriveTaxi } from './components/DriveTaxi';
 import { OperatorPortal } from './components/OperatorPortal';
+import { AdminTransport } from './components/AdminTransport';
+import { frame, place } from './components/TripMap';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), useParams: () => ({}) }));
 
@@ -162,6 +164,60 @@ describe('RideScreen', () => {
   });
 });
 
+describe('Ride page state', () => {
+  const requested = { ...completed, id: 'r9', status: 'requested', receipt: null, holdCents: 6_000 };
+
+  it('keeps the card form on screen after the ride exists, until the card is confirmed', async () => {
+    routes = { '/rides/hail': { groupId: null, rides: [{ rideId: 'r9', clientSecret: 'demo', holdCents: 6_000, estimateCents: null }] }, '/rides/r9': requested, '/rides/mine': [], '/ride-credits/mine': CREDITS };
+    vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition: (ok: (p: unknown) => void) => ok({ coords: { longitude: -121, latitude: 37 } }) } });
+    withQuery(<RideScreen />);
+    const wave = await screen.findByRole('button', { name: 'Wave down a taxi' });
+    routes['/rides/mine'] = [requested];
+    fireEvent.click(wave);
+    expect(await screen.findByText('Confirm your card')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Pay $60.00' }));
+    expect(await screen.findByRole('heading', { name: RIDE_STATUS_LABEL.requested }, { timeout: 3_000 })).toBeInTheDocument();
+    expect(screen.queryByText('Confirm your card')).toBeNull();
+  });
+
+  it('says up front when rides are closed in the city, and offers nothing to book', async () => {
+    routes = { '/rides/mine': [], '/impact/rides': { open: false } };
+    withQuery(<RideScreen />);
+    expect(await screen.findByText(rideCopy.closed)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'See fares' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Give \$/ })).toBeNull();
+  });
+
+  it('keeps both trip ends inside the visible middle of the map, on the right sides', () => {
+    const west = { lng: -121.0, lat: 37.6 };
+    const east = { lng: -120.9, lat: 37.68 };
+    const view = frame([west, east]);
+    const a = place(west, view);
+    const b = place(east, view);
+    for (const n of [a.left, a.top, b.left, b.top]) {
+      expect(n).toBeGreaterThan(30);
+      expect(n).toBeLessThan(70);
+    }
+    expect(a.left).toBeLessThan(b.left);
+    expect(a.top).toBeGreaterThan(b.top);
+  });
+});
+
+describe('AdminTransport cities', () => {
+  const queue = { documents: [], operators: [], drivers: [], wheelchairVehicles: [] };
+
+  it('opens a city only after the legal-review statement is ticked', async () => {
+    routes = { '/admin/transport/queue': queue, '/admin/transport/cities': [{ slug: 'modesto-ca', name: 'Modesto', state: 'CA', live: true, ridesOpen: false }] };
+    withQuery(<AdminTransport />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open rides in Modesto' }));
+    const yes = screen.getByRole('button', { name: 'Yes, open rides' });
+    expect(yes).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: /lawyer has reviewed/ }));
+    fireEvent.click(yes);
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')).toMatchObject({ url: expect.stringContaining('/admin/transport/cities/modesto-ca'), body: { open: true, legalReviewConfirmed: true } }));
+  });
+});
+
 const portalBase = {
   eligibility: { eligible: false, reasons: ['operator_pending', 'driver_documents'] },
   shift: null,
@@ -220,6 +276,9 @@ describe('OperatorPortal', () => {
     expect(screen.getByText('Taxi operating permit')).toBeInTheDocument();
     expect(screen.getByText('Commercial insurance certificate')).toBeInTheDocument();
     expect(screen.getAllByText('Not uploaded').length).toBeGreaterThanOrEqual(4);
+    // What an owner agrees to is written on the page, not only read out by a screen reader.
+    expect(screen.getByText(operatorCopy.attest)).toBeInTheDocument();
+    expect(screen.getByText(operatorCopy.tariffAttest)).toBeInTheDocument();
   });
 });
 

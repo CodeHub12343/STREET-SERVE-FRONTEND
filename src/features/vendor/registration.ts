@@ -81,6 +81,9 @@ export const TAB_LABEL: Record<Category['top_level_tab'], string> = {
   more: 'More',
 };
 
+/** The API takes one stretch a day, so a day must close later than it opens. */
+export const badHours = (h: HoursEntry) => !h.open || !h.close || h.close <= h.open;
+
 export const DAY_LABEL = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** Mon–Fri 9–5 as a humane starting point; the vendor edits from there rather than from nothing. */

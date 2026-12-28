@@ -15,6 +15,9 @@ import { Input } from '@/components/primitives/Input';
 import { AppApiError } from '@/lib/api/errors';
 import { DOC_LABEL } from '../content';
 import {
+  useRideCities,
+  useSetCityRides,
+  type RideCity,
   useDocumentLink,
   useSuspendOperator,
   useTransportDecision,
@@ -26,6 +29,70 @@ function errorText(err: unknown) {
   return err instanceof AppApiError || err instanceof Error ? err.message : 'Something went wrong.';
 }
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-US', { dateStyle: 'medium' }) : '—');
+
+/** Where rides are open. Opening asks for the legal-review statement first; closing asks to confirm. */
+function Cities() {
+  const cities = useRideCities();
+  const set = useSetCityRides();
+  const [asking, setAsking] = useState<RideCity | null>(null);
+  const [reviewed, setReviewed] = useState(false);
+  const ask = (c: RideCity | null) => {
+    set.reset();
+    setReviewed(false);
+    setAsking(c);
+  };
+  return (
+    <Section aria-labelledby="city-h">
+      <H2 id="city-h">Where rides are open</H2>
+      <Muted>While a city is closed, nobody there can book a ride, register a taxi or go on shift. Rides already under way can still finish.</Muted>
+      {cities.isError ? <Banner tone="warning">The city list couldn’t load.</Banner> : null}
+      {cities.data?.map((c) => (
+        <Item key={c.slug}>
+          <CityLine>
+            <span>
+              <strong>
+                {c.name}, {c.state}
+              </strong>
+              <Muted>{c.ridesOpen ? 'Rides are open' : c.live ? 'Rides are closed' : 'StreetServes hasn’t launched here yet'}</Muted>
+            </span>
+            {asking?.slug === c.slug ? null : (
+              <Button size="compact" variant="secondary" disabled={!c.live} onClick={() => ask(c)}>
+                {c.ridesOpen ? `Close rides in ${c.name}` : `Open rides in ${c.name}`}
+              </Button>
+            )}
+          </CityLine>
+          {asking?.slug === c.slug ? (
+            <>
+              {c.ridesOpen ? (
+                <Muted>New bookings stop straight away. You can open the city again later.</Muted>
+              ) : (
+                <Confirm>
+                  <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
+                  <span>A lawyer has reviewed the taxi booking rules for {c.name}, and rides are cleared to open there. My name is recorded with this.</span>
+                </Confirm>
+              )}
+              {set.isError ? <Banner tone="warning">{errorText(set.error)}</Banner> : null}
+              <Line>
+                <Button
+                  size="compact"
+                  variant={c.ridesOpen ? 'destructive' : 'primary'}
+                  disabled={(!c.ridesOpen && !reviewed) || set.isPending}
+                  loading={set.isPending}
+                  onClick={() => set.mutate({ slug: c.slug, open: !c.ridesOpen }, { onSuccess: () => setAsking(null) })}
+                >
+                  {c.ridesOpen ? 'Yes, close rides' : 'Yes, open rides'}
+                </Button>
+                <Button size="compact" variant="tertiary" onClick={() => ask(null)}>
+                  Cancel
+                </Button>
+              </Line>
+            </>
+          ) : null}
+        </Item>
+      ))}
+    </Section>
+  );
+}
 
 export function AdminTransport() {
   const q = useTransportQueue();
@@ -61,6 +128,7 @@ export function AdminTransport() {
 
   return (
     <Page>
+      <Cities />
       {decide.isError ? <Banner tone="warning">{errorText(decide.error)}</Banner> : null}
       {empty ? <EmptyState title="Nothing waiting" description="New operator applications, driver licences and documents appear here." /> : null}
 
@@ -193,6 +261,24 @@ const Line = styled.div`
   flex-wrap: wrap;
   gap: 8px;
   align-items: end;
+`;
+const CityLine = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+`;
+const Confirm = styled.label`
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  line-height: 1.45;
+  input {
+    width: 22px;
+    height: 22px;
+  }
 `;
 const Muted = styled.p`
   margin: 0;

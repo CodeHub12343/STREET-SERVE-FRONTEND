@@ -8,9 +8,10 @@
  * Reuses the registration BasicsStep so there is exactly one implementation of the hours editor
  * and the area picker — divergence between "set up" and "edit" is how these drift.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { Button } from '@/components/primitives/Button';
+import { Banner } from '@/components/feedback/Banner';
 import { Skeleton } from '@/components/feedback/Skeleton';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -20,11 +21,15 @@ import { keys } from '@/lib/query/keys';
 import { isMapDemo } from '@/lib/env';
 import { AppApiError } from '@/lib/api/errors';
 import { useVendorBusinessDetail } from '../hooks/useVendorBusinessDetail';
-import type { HoursEntry } from '../registration';
+import { badHours, type HoursEntry } from '../registration';
 import { BasicsStep } from './register/BasicsStep';
 import { Select } from '@/components/primitives/Select';
 import { TextArea } from '@/components/primitives/TextArea';
 import { HOME_CITIES } from '@/lib/seo/homeCities';
+import { clamp, useScrollRect } from '@/features/marketing/landing/kit/hooks';
+import { paint } from '@/features/marketing/landing/palette';
+import { Big, BigButton, bleed, Mid, NavyBand, Page, Stack } from '@/features/transport/components/parts';
+import { Truck } from 'lucide-react';
 
 /** Mirror of the backend's `SEO_RULES.minDescriptionChars`: shorter and search engines skip the profile. */
 const LISTABLE_DESCRIPTION_CHARS = 40;
@@ -33,7 +38,7 @@ const DESCRIPTION_MAX = 2000;
 export function VendorSettings({ businessId }: { businessId: string }) {
   const { show } = useToast();
   const qc = useQueryClient();
-  const { data: business, isLoading } = useVendorBusinessDetail(businessId);
+  const { data: business, isLoading, isError, refetch } = useVendorBusinessDetail(businessId);
 
   const [name, setName] = useState('');
   const [logoUrl, setLogoUrl] = useState<string | undefined>();
@@ -56,6 +61,14 @@ export function VendorSettings({ businessId }: { businessId: string }) {
     setHomeCity(business.homeCity ?? '');
     setHydrated(true);
   }, [business, hydrated]);
+
+  /** What is on screen, against what was last loaded or saved: the save bar shows only when they differ. */
+  const current = JSON.stringify({ name: name.trim(), logoUrl, hours: hours.map((h) => [h.day, h.open, h.close]), center, radiusM, description: description.trim(), homeCity });
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => {
+    if (hydrated) setSaved((v) => v ?? current);
+  }, [hydrated, current]);
+  const dirty = saved !== null && saved !== current;
 
   const save = useMutation({
     mutationFn: () => {
@@ -83,7 +96,9 @@ export function VendorSettings({ businessId }: { businessId: string }) {
       }
       return api.patch(endpoints.business(businessId).root, patch);
     },
-    onSuccess: () => {
+    onMutate: () => current,
+    onSuccess: (_data, _vars, sent) => {
+      setSaved(sent);
       // The checklist derives from this record — re-read so completed items disappear at once.
       void qc.invalidateQueries({ queryKey: keys.vendorBusiness(businessId) });
       void qc.invalidateQueries({ queryKey: keys.myBusinesses });
@@ -93,20 +108,29 @@ export function VendorSettings({ businessId }: { businessId: string }) {
       show(e instanceof AppApiError ? e.message : 'Could not save your settings', 'danger'),
   });
 
+  if (isError) {
+    return (
+      <Banner tone="danger" action={<Button size="compact" onClick={() => void refetch()}>Retry</Button>}>
+        Your settings couldn’t load.
+      </Banner>
+    );
+  }
   if (isLoading || !business) {
     return (
-      <Wrap>
-        <Skeleton $h="320px" $radius={16} />
-      </Wrap>
+      <Page>
+        <Skeleton $h="320px" $radius={24} />
+      </Page>
     );
   }
 
+  const chars = description.trim().length;
+
   return (
-    <Wrap>
-      <Head>
-        <h1>Business settings</h1>
-        <Sub>Your logo, hours, and where you operate.</Sub>
-      </Head>
+    <Page>
+      <Hero>
+        <Area logoUrl={logoUrl} radiusM={radiusM} located={Boolean(center)} />
+        <Big as="h1">{name.trim() || 'Your business'}</Big>
+      </Hero>
 
       <BasicsStep
         name={name}
@@ -121,53 +145,160 @@ export function VendorSettings({ businessId }: { businessId: string }) {
         onRadiusM={setRadiusM}
       />
 
-      <TextArea
-        label="About your business"
-        hint={
-          description.trim().length < LISTABLE_DESCRIPTION_CHARS
-            ? `Shown on your profile. Write at least ${LISTABLE_DESCRIPTION_CHARS} characters so search engines can list your page.`
-            : 'Shown on your profile and in search results.'
-        }
-        value={description}
-        maxLength={DESCRIPTION_MAX}
-        rows={5}
-        onChange={(e) => setDescription(e.target.value)}
-      />
+      <Stack as="section" $gap={16} aria-labelledby="found-h">
+        <Mid id="found-h">Get found</Mid>
+        <TextArea
+          label="About your business"
+          hint={
+            chars < LISTABLE_DESCRIPTION_CHARS
+              ? `Shown on your profile. ${LISTABLE_DESCRIPTION_CHARS - chars} more characters and search engines can list your page.`
+              : 'Shown on your profile and in search results.'
+          }
+          value={description}
+          maxLength={DESCRIPTION_MAX}
+          rows={5}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+        <Meter aria-hidden>
+          <i style={{ width: `${Math.min(100, (chars / LISTABLE_DESCRIPTION_CHARS) * 100)}%` }} />
+        </Meter>
+        <Select
+          label="Home city"
+          hint="Where you usually trade. It puts you on that city’s StreetServes page; customers still see where you are live on the map."
+          value={homeCity}
+          onChange={(e) => setHomeCity(e.target.value)}
+          options={[{ value: '', label: 'Not set' }, ...HOME_CITIES.map((c) => ({ value: c.slug, label: c.name }))]}
+        />
+      </Stack>
 
-      <Select
-        label="Home city"
-        hint="Where you usually trade. It puts you on that city’s StreetServes page; customers still see where you are live on the map."
-        value={homeCity}
-        onChange={(e) => setHomeCity(e.target.value)}
-        options={[{ value: '', label: 'Not set' }, ...HOME_CITIES.map((c) => ({ value: c.slug, label: c.name }))]}
-      />
-
-      <Button loading={save.isPending} onClick={() => save.mutate()}>
-        Save changes
-      </Button>
-    </Wrap>
+      <SaveBar $show={dirty || save.isPending}>
+        <BigButton type="button" disabled={!dirty || !name.trim() || hours.some(badHours) || save.isPending} onClick={() => save.mutate()}>
+          {save.isPending ? 'Saving…' : 'Save changes'}
+        </BigButton>
+      </SaveBar>
+    </Page>
   );
 }
 
-const Wrap = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.space[5]}px;
-  /**
-   * max-width caps how wide this gets on a desktop; it does nothing to stop a wide CHILD forcing
-   * the column past a narrow viewport. min-width: 0 is what allows the shrink, and without it the
-   * hours editor pushed this whole page off the right edge of a phone.
-   */
-  max-width: min(640px, 100%);
-  min-width: 0;
-`;
-const Head = styled.div`
-  display: grid;
-  gap: 2px;
+/** The pin standing in the middle of the ground it covers. The ring follows the distance chosen below. */
+function Area({ logoUrl, radiusM, located }: { logoUrl: string | undefined; radiusM: number; located: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useScrollRect(ref, (rect, vh) => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    ref.current?.style.setProperty('--spin', `${clamp((vh - rect.top) / vh) * 50 - 40}deg`);
+  });
+  const size = radiusM <= 2000 ? 0.34 : radiusM <= 5000 ? 0.5 : radiusM <= 10000 ? 0.7 : 0.94;
+  return (
+    <Scene ref={ref} aria-hidden>
+      <Ground>
+        <Ring style={{ transform: `scale(${size})`, opacity: located ? 1 : 0.35 }} />
+      </Ground>
+      <Pin>
+        <span>{logoUrl ? <img src={logoUrl} alt="" /> : <Truck size={34} />}</span>
+      </Pin>
+    </Scene>
+  );
+}
+
+const Hero = styled(NavyBand)`
+  padding-top: 0;
+  overflow: clip;
   h1 {
-    font-size: 22px;
+    position: relative;
+    z-index: 1;
   }
 `;
-const Sub = styled.p`
-  font-size: 13px;
-  color: ${({ theme }) => theme.color.textSecondary};
+const Scene = styled.div`
+  position: relative;
+  height: 280px;
+  margin-bottom: -8px;
+  perspective: 720px;
+`;
+const Ground = styled.div`
+  position: absolute;
+  left: 50%;
+  top: -70px;
+  width: 460px;
+  height: 460px;
+  margin-left: -230px;
+  border-radius: 50%;
+  background:
+    linear-gradient(90deg, transparent 47%, #2f4470 47% 53%, transparent 53%),
+    linear-gradient(transparent 47%, #2f4470 47% 53%, transparent 53%),
+    repeating-linear-gradient(90deg, #24365e 0 5px, transparent 5px 46px),
+    repeating-linear-gradient(#24365e 0 5px, transparent 5px 46px), ${paint.navyRaised};
+  mask: radial-gradient(closest-side, #000 62%, transparent);
+  transform: rotateX(62deg) rotateZ(var(--spin, -20deg));
+`;
+const Ring = styled.div`
+  position: absolute;
+  inset: 0;
+  border: 7px solid ${paint.flame};
+  border-radius: 50%;
+  background: rgba(255, 107, 44, 0.2);
+  transition: transform 420ms ${({ theme }) => theme.motion.easeOut};
+`;
+const Pin = styled.div`
+  position: absolute;
+  left: 50%;
+  top: 50px;
+  width: 84px;
+  height: 104px;
+  margin-left: -42px;
+  filter: drop-shadow(0 14px 8px rgba(0, 0, 0, 0.4));
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 30px;
+    height: 30px;
+    margin-left: -15px;
+    background: ${paint.white};
+    transform: rotate(45deg);
+    border-radius: 4px;
+  }
+  span {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 84px;
+    height: 84px;
+    border: 6px solid ${paint.white};
+    border-radius: 50%;
+    background: ${paint.brick};
+    color: ${paint.white};
+    overflow: hidden;
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+`;
+const Meter = styled.div`
+  height: 10px;
+  border-radius: 5px;
+  background: ${({ theme }) => theme.color.line};
+  overflow: hidden;
+  i {
+    display: block;
+    height: 100%;
+    background: ${({ theme }) => theme.color.statusLive};
+    transition: width 200ms ${({ theme }) => theme.motion.easeOut};
+  }
+`;
+const SaveBar = styled.div<{ $show: boolean }>`
+  ${bleed}
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding-block: 12px 20px;
+  background: ${({ theme }) => theme.color.surfaceBase};
+  visibility: ${({ $show }) => ($show ? 'visible' : 'hidden')};
+  transform: translateY(${({ $show }) => ($show ? 0 : '100%')});
+  transition:
+    transform 220ms ${({ theme }) => theme.motion.easeOut},
+    visibility 220ms;
 `;

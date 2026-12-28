@@ -10,9 +10,11 @@
  */
 import Link from 'next/link';
 import styled from 'styled-components';
-import { Car, HeartHandshake, ShieldCheck } from 'lucide-react';
 import { Banner } from '@/components/feedback/Banner';
 import { Skeleton } from '@/components/feedback/Skeleton';
+import { Band, BandInner, H1, H2s } from '@/features/marketing/landing/kit/page';
+import { display, Lede, pill, Wrap } from '@/features/marketing/landing/kit/type';
+import { paint } from '@/features/marketing/landing/palette';
 import { env } from '@/lib/env';
 import { formatCents } from '@/lib/money';
 import { fundCopy } from '../content';
@@ -23,214 +25,338 @@ const SOURCE_LABEL = { self_attested: 'Monthly credit', partner: 'Partner credit
 export function RideImpactPage({ city = env.defaultCity }: { city?: string }) {
   const q = useRideImpact(city);
   const d = q.data;
-  return (
-    <Page>
-      <Hero>
-        <Badge>
-          <HeartHandshake size={16} aria-hidden /> Pay It Forward transportation
-        </Badge>
-        <H1>{fundCopy.impactTitle}</H1>
-        <Lede>{fundCopy.impactIntro}</Lede>
-      </Hero>
+  const sources = d
+    ? [
+        { label: '7% connection fees', cents: d.connectionFeesCents },
+        { label: 'Drivers’ voluntary amounts and passenger round-ups', cents: d.voluntaryCents },
+        { label: 'People who sponsored rides', cents: d.individualContributionsCents },
+        { label: 'Businesses who sponsored rides', cents: d.businessSponsorshipCents },
+      ]
+    : [];
+  const most = Math.max(1, ...sources.map((x) => x.cents));
 
-      {q.isLoading ? <Skeleton $h="240px" $radius={16} /> : null}
-      {q.isError ? <Banner tone="warning">The figures could not be loaded. Try again in a moment.</Banner> : null}
+  return (
+    <div>
+      <Band $bg={paint.navy} $ink={paint.white}>
+        <BandInner>
+          <H1>{fundCopy.impactTitle}</H1>
+          <Lede>{fundCopy.impactIntro}</Lede>
+
+          {q.isLoading ? <Skeleton $h="220px" $radius={16} /> : null}
+          {q.isError ? (
+            <Banner tone="warning">The figures could not be loaded. Try again in a moment.</Banner>
+          ) : null}
+          {d ? (
+            <Fund aria-label="The fund">
+              <div>
+                <dt>In the fund now</dt>
+                <Balance>{formatCents(d.balanceCents)}</Balance>
+              </div>
+              {d.balanceCents > 0 ? (
+                <Meter aria-hidden>
+                  <i style={{ flexGrow: Math.max(0, d.availableCents), background: paint.mint }} />
+                  <i style={{ flexGrow: d.reservedCents, background: paint.sun }} />
+                </Meter>
+              ) : null}
+              <Pair>
+                <div>
+                  <dt>
+                    <Key style={{ background: paint.mint }} />
+                    Available for the next ride
+                  </dt>
+                  <dd>{formatCents(d.availableCents)}</dd>
+                </div>
+                <div>
+                  <dt>
+                    <Key style={{ background: paint.sun }} />
+                    Held for rides in progress
+                  </dt>
+                  <dd>{formatCents(d.reservedCents)}</dd>
+                </div>
+              </Pair>
+            </Fund>
+          ) : null}
+          {d && !d.open ? <Closed>{fundCopy.impactClosed}</Closed> : null}
+          {d?.open ? (
+            <Actions>
+              <Link href="/ride#sponsor">Sponsor a ride</Link>
+              <Link href="/ride">Book a ride</Link>
+            </Actions>
+          ) : null}
+        </BandInner>
+      </Band>
 
       {d ? (
         <>
-          {!d.open ? <Banner tone="info">{fundCopy.impactClosed}</Banner> : null}
-          <Section aria-labelledby="fund-h">
-            <H2 id="fund-h">The fund</H2>
-            <Grid>
-              <Stat label="In the fund now" value={formatCents(d.balanceCents)} />
-              <Stat label="Held for rides in progress" value={formatCents(d.reservedCents)} />
-              <Stat label="Available for the next ride" value={formatCents(d.availableCents)} />
-              <Stat label="Paid toward rides so far" value={formatCents(d.fundPaidForRidesCents)} />
-            </Grid>
-          </Section>
-
           <Section aria-labelledby="in-h">
-            <H2 id="in-h">Where the money came from</H2>
-            <Grid>
-              <Stat label="7% connection fees" value={formatCents(d.connectionFeesCents)} />
-              <Stat label="Drivers’ voluntary amounts and passenger round-ups" value={formatCents(d.voluntaryCents)} />
-              <Stat label="People who sponsored rides" value={formatCents(d.individualContributionsCents)} />
-              <Stat label="Businesses who sponsored rides" value={formatCents(d.businessSponsorshipCents)} />
-            </Grid>
+            <Inner>
+              <H2s id="in-h">Where the money came from</H2s>
+              <Sources>
+                {sources.map((x) => (
+                  <div key={x.label}>
+                    <dt>{x.label}</dt>
+                    <dd>{formatCents(x.cents)}</dd>
+                    <Track aria-hidden>
+                      <i style={{ width: `${(x.cents / most) * 100}%` }} />
+                    </Track>
+                  </div>
+                ))}
+              </Sources>
+            </Inner>
           </Section>
 
-          <Section aria-labelledby="rides-h">
-            <H2 id="rides-h">Rides</H2>
-            <Grid>
-              <Stat label="Completed rides" value={d.completedRides.toLocaleString('en-US')} />
-              <Stat label="Paid in full by the fund" value={d.freeRides.toLocaleString('en-US')} />
-              <Stat label="Part-paid by the fund" value={d.discountedRides.toLocaleString('en-US')} />
-              <Stat
-                label="Participating operators"
-                value={`${d.participatingCompanies} ${d.participatingCompanies === 1 ? 'company' : 'companies'} · ${d.participatingIndependentDrivers} independent`}
-              />
-            </Grid>
-          </Section>
+          <Rides aria-labelledby="rides-h">
+            <Inner>
+              <H2s id="rides-h">Where it went</H2s>
+              <Numbers>
+                <Stat big label="paid toward rides so far" value={formatCents(d.fundPaidForRidesCents)} />
+                <Stat label="paid in full by the fund" value={d.freeRides.toLocaleString('en-US')} />
+                <Stat label="part-paid by the fund" value={d.discountedRides.toLocaleString('en-US')} />
+                <Stat label="completed rides in all" value={d.completedRides.toLocaleString('en-US')} />
+                <Stat
+                  label={`${d.participatingCompanies === 1 ? 'company' : 'companies'} and ${d.participatingIndependentDrivers.toLocaleString('en-US')} independent ${d.participatingIndependentDrivers === 1 ? 'driver' : 'drivers'} taking part`}
+                  value={d.participatingCompanies.toLocaleString('en-US')}
+                />
+              </Numbers>
+            </Inner>
+          </Rides>
 
           <Section aria-labelledby="audit-h">
-            <H2 id="audit-h">
-              <ShieldCheck size={18} aria-hidden /> Recent rides the fund paid for
-            </H2>
-            {d.recentFundedRides.length === 0 ? (
-              <Muted>{fundCopy.impactEmpty}</Muted>
-            ) : (
-              <Table>
-                <thead>
-                  <tr>
-                    <th scope="col">Date</th>
-                    <th scope="col">Fare</th>
-                    <th scope="col">Fund paid</th>
-                    <th scope="col">Credit</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.recentFundedRides.map((r, i) => (
-                    <tr key={`${r.date}-${i}`}>
-                      <td>{r.date}</td>
-                      <td>{r.fareCents === null ? '—' : formatCents(r.fareCents)}</td>
-                      <td>{formatCents(r.coveredCents)}</td>
-                      <td>{r.creditSource ? SOURCE_LABEL[r.creditSource] : '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
-            <Muted>No names, accounts or locations are shown. Figures as of {new Date(d.asOf).toLocaleString('en-US')}.</Muted>
-          </Section>
-
-          <Cta>
-            <Car size={18} aria-hidden />
-            <span>
-              {d.open ? (
-                <>
-                  <Link href="/ride#sponsor">Sponsor a ride</Link> or <Link href="/ride">book one</Link>. Signing in is needed for both.
-                </>
+            <Inner>
+              <H2s id="audit-h">Recent rides the fund paid for</H2s>
+              {d.recentFundedRides.length === 0 ? (
+                <Muted>{fundCopy.impactEmpty}</Muted>
               ) : (
-                'Sponsoring and booking open when StreetServes Rideshare opens here.'
+                <Table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Date</th>
+                      <th scope="col">Fare</th>
+                      <th scope="col">Fund paid</th>
+                      <th scope="col">Credit</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {d.recentFundedRides.map((r, i) => (
+                      <tr key={`${r.date}-${i}`}>
+                        <td>{r.date}</td>
+                        <td>{r.fareCents === null ? '—' : formatCents(r.fareCents)}</td>
+                        <td>{formatCents(r.coveredCents)}</td>
+                        <td>{r.creditSource ? SOURCE_LABEL[r.creditSource] : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
               )}
-            </span>
-          </Cta>
+              <Muted>
+                No names, accounts or locations are shown. Figures as of{' '}
+                {new Date(d.asOf).toLocaleString('en-US')}.
+                {d.open ? ' Signing in is needed to sponsor or book a ride.' : ''}
+              </Muted>
+            </Inner>
+          </Section>
         </>
       ) : null}
-    </Page>
+    </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, big }: { label: string; value: string; big?: boolean }) {
   return (
-    <StatBox>
+    <StatBox data-big={big}>
       <dt>{label}</dt>
       <dd>{value}</dd>
     </StatBox>
   );
 }
 
-const Page = styled.div`
+const Inner = styled(Wrap)`
   display: grid;
-  gap: ${({ theme }) => theme.space[6]}px;
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: ${({ theme }) => theme.space[5]}px ${({ theme }) => theme.space[4]}px ${({ theme }) => theme.space[7]}px;
+  gap: 26px;
 `;
-const Hero = styled.header`
+
+const Fund = styled.dl`
   display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
-  padding: ${({ theme }) => theme.space[5]}px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) =>
-    `linear-gradient(160deg, color-mix(in srgb, ${theme.color.accentPrimary} 12%, ${theme.color.surfaceRaised}), ${theme.color.surfaceRaised})`};
-  border: 1px solid ${({ theme }) => `color-mix(in srgb, ${theme.color.accentPrimary} 26%, ${theme.color.line})`};
-`;
-const Badge = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  font-size: 13px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.color.accentPrimary};
-`;
-const H1 = styled.h1`
-  margin: 0;
-  font-family: ${({ theme }) => theme.typography.fontDisplay};
-  font-size: clamp(30px, 6vw, 48px);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-`;
-const Lede = styled.p`
-  margin: 0;
-  font-size: 18px;
-  line-height: 1.55;
-  max-width: 760px;
-  color: ${({ theme }) => theme.color.textSecondary};
-`;
-const Section = styled.section`
-  display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
-  min-width: 0;
-`;
-const H2 = styled.h2`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-family: ${({ theme }) => theme.typography.fontDisplay};
-  font-size: 22px;
-`;
-const Grid = styled.dl`
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  margin: 0;
-`;
-const StatBox = styled.div`
-  display: grid;
-  gap: 4px;
-  padding: 16px;
-  border: 1px solid ${({ theme }) => theme.color.line};
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  min-width: 0;
+  gap: 16px;
+  margin: 10px 0 0;
   dt {
-    font-size: 14px;
-    color: ${({ theme }) => theme.color.textSecondary};
+    font-size: 15px;
+    line-height: 1.35;
+    color: ${paint.mist};
   }
   dd {
-    margin: 0;
-    font-size: 24px;
-    font-weight: 700;
+    margin: 4px 0 0;
+    font-variant-numeric: tabular-nums;
+  }
+`;
+
+const Balance = styled.dd`
+  ${display}
+  && {
+    font-size: clamp(60px, 19vw, 150px);
+    line-height: 0.95;
     overflow-wrap: anywhere;
   }
 `;
+
+const Meter = styled.div`
+  display: flex;
+  gap: 3px;
+  height: 26px;
+  i {
+    flex: 0 0 0;
+    border-radius: 7px;
+  }
+`;
+
+const Key = styled.i`
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 8px;
+  border-radius: 4px;
+`;
+
+const Pair = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  max-width: 560px;
+  > div {
+    display: grid;
+    align-content: space-between;
+  }
+  dd {
+    ${display}
+    font-size: 27px;
+  }
+`;
+
+const Closed = styled.p`
+  max-width: 60ch;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: ${paint.navyRaised};
+  font-size: 16px;
+  line-height: 1.5;
+`;
+
+const Actions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  a {
+    ${pill}
+  }
+  a:first-child {
+    background: ${paint.brick};
+    border-color: ${paint.brick};
+  }
+`;
+
+const Section = styled.section`
+  padding: 56px 0;
+  ${({ theme }) => theme.media.md} {
+    padding: 96px 0;
+  }
+`;
+
+const Sources = styled.dl`
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px 16px;
+  }
+  dt {
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  dd {
+    ${display}
+    margin: 0;
+    font-size: 25px;
+    font-variant-numeric: tabular-nums;
+  }
+`;
+
+const Track = styled.div`
+  grid-column: 1 / -1;
+  height: 16px;
+  border-radius: 6px;
+  background: ${({ theme }) => theme.color.line2};
+  i {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: ${paint.brick};
+  }
+`;
+
+const Rides = styled(Section)`
+  background: ${paint.mint};
+  color: ${paint.ink};
+`;
+
+const Numbers = styled.dl`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 26px 18px;
+  margin: 0;
+  ${({ theme }) => theme.media.md} {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+`;
+
+const StatBox = styled.div`
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  &[data-big='true'] {
+    grid-column: 1 / -1;
+  }
+  dt {
+    max-width: 24ch;
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  dd {
+    ${display}
+    margin: 0;
+    font-size: clamp(44px, 13vw, 72px);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  &[data-big='true'] dd {
+    font-size: clamp(56px, 17vw, 120px);
+  }
+`;
+
 const Table = styled.table`
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
   th,
   td {
+    padding: 13px 8px 13px 0;
     text-align: left;
-    padding: 8px;
     border-bottom: 1px solid ${({ theme }) => theme.color.line};
   }
   th {
-    color: ${({ theme }) => theme.color.textSecondary};
     font-weight: 600;
+    color: ${({ theme }) => theme.color.textSecondary};
   }
 `;
+
 const Muted = styled.p`
-  margin: 0;
-  font-size: 14px;
+  max-width: 62ch;
+  font-size: 15px;
+  line-height: 1.5;
   color: ${({ theme }) => theme.color.textSecondary};
-`;
-const Cta = styled.p`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  flex-wrap: wrap;
 `;

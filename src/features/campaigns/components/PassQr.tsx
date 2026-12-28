@@ -49,5 +49,5 @@ const Code = styled.figcaption`
   font-size: 22px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: ${({ theme }) => theme.color.textPrimary};
+  color: var(--pass-code, ${({ theme }) => theme.color.textPrimary});
 `;

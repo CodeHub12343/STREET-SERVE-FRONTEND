@@ -1,31 +1,27 @@
 'use client';
 
 /**
- * Lazy-mount intent for the hero map (hero spec §6.2): Mapbox GL loads on pointer-enter over the
- * hero, first scroll, or a 1.5s idle timer — whichever fires first. Never blocks first paint.
+ * When the hero map may mount: the first moment the browser is free after hydration, and no later
+ * than 300 ms. The map is the first thing people look for here, so there is no idle delay on top;
+ * its code and style are already downloading by then (see `HeroMapLayer`).
  */
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useState } from 'react';
 
-export function useHeroMapIntent(heroRef: RefObject<HTMLElement | null>): boolean {
+const LATEST_MS = 300;
+
+export function useHeroMapIntent(): boolean {
   const [intent, setIntent] = useState(false);
 
   useEffect(() => {
-    if (intent) return;
     const arm = () => setIntent(true);
-
-    const timer = window.setTimeout(arm, 1_500);
-    window.addEventListener('scroll', arm, { once: true, passive: true });
-    const hero = heroRef.current;
-    hero?.addEventListener('pointerenter', arm, { once: true });
-    hero?.addEventListener('touchstart', arm, { once: true, passive: true });
-
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('scroll', arm);
-      hero?.removeEventListener('pointerenter', arm);
-      hero?.removeEventListener('touchstart', arm);
-    };
-  }, [intent, heroRef]);
+    // Safari has no requestIdleCallback.
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(arm, { timeout: LATEST_MS });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(arm, 1);
+    return () => window.clearTimeout(id);
+  }, []);
 
   return intent;
 }
