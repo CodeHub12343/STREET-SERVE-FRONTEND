@@ -257,7 +257,7 @@ const RemoveBtn = styled.button`
   border: 1px solid ${({ theme }) => theme.color.line2};
   color: ${({ theme }) => theme.color.textTertiary};
   &:hover {
-    color: ${({ theme }) => theme.color.statusDanger};
+    color: ${({ theme }) => theme.color.statusDangerText};
     border-color: ${({ theme }) => theme.color.statusDanger};
   }
 `;

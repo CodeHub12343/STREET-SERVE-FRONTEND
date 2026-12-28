@@ -4,6 +4,7 @@
  * Security & trust (Section Breakdown §9) — 4 trust tiles + the transparent example fee split
  * (which replaces a pricing table pre-launch). The split is explicitly labeled an example.
  */
+import { Icon as Glyph } from '@/components/primitives/Icon';
 import styled from 'styled-components';
 import { trust } from '../../content';
 import { Reveal, RevealItem } from '../../motion/Reveal';
@@ -18,7 +19,9 @@ export function TrustSection() {
             <Tiles>
           {trust.tiles.map((tile) => (
             <Tile key={tile.title}>
-              <TileIcon aria-hidden>{tile.icon}</TileIcon>
+              <TileIcon aria-hidden>
+                <Glyph name={tile.icon} size={24} />
+              </TileIcon>
               <TileTitle>{tile.title}</TileTitle>
               <TileBody>{tile.body}</TileBody>
             </Tile>
@@ -82,8 +85,20 @@ const Tile = styled.article`
 `;
 
 const TileIcon = styled.span`
-  font-size: 24px;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: ${({ theme }) => theme.color.accentPrimaryText};
+  background: linear-gradient(
+    145deg,
+    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(196, 65, 12, 0.22)' : 'rgba(196, 65, 12, 0.12)')},
+    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(76, 141, 255, 0.14)' : 'rgba(23, 92, 211, 0.08)')}
+  );
+  box-shadow: inset 0 0 0 1px ${({ theme }) => theme.color.line2};
 `;
 
 const TileTitle = styled.h3`

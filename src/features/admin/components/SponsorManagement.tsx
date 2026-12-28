@@ -35,9 +35,12 @@ import {
   useCreateSponsor,
   useLeads,
   useRejectSponsor,
+  useSetSponsorInquiryStatus,
+  useSponsorInquiries,
   useSponsors,
   useUpdateSponsor,
 } from '../hooks/useAdmin';
+import { Handshake as HandshakeIcon } from 'lucide-react';
 
 /** Dollars typed by a human → cents. Empty is zero, not NaN. */
 function toCents(v: string): number {
@@ -53,6 +56,8 @@ export function SponsorManagement() {
   const approve = useApproveSponsor();
   const reject = useRejectSponsor();
   const leads = useLeads('sponsor');
+  const inquiries = useSponsorInquiries();
+  const setInquiryStatus = useSetSponsorInquiryStatus();
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
 
@@ -191,6 +196,18 @@ export function SponsorManagement() {
                   {formatCents(s.paidCents ?? 0)} paid · {s.termMonths ?? 1}{' '}
                   {(s.termMonths ?? 1) === 1 ? 'month' : 'months'} · {s.tier}
                 </Meta>
+                {s.deliverables ? (
+                  <Meta>
+                    Sold: {s.deliverables.committed.shoutouts.toLocaleString('en-US')} shout-outs ·{' '}
+                    {s.deliverables.committed.promotionalVideos.toLocaleString('en-US')} videos ·{' '}
+                    {s.deliverables.committed.postcards.toLocaleString('en-US')} postcards
+                    {s.deliverables.committed.spotlightVideos
+                      ? ` · ${s.deliverables.committed.spotlightVideos} spotlight`
+                      : ''}{' '}
+                    · {s.deliverables.reportingCadence} reporting · rate card{' '}
+                    {s.deliverables.rateCardVersion}
+                  </Meta>
+                ) : null}
                 {s.logoUrl ? (
                   /* The actual image, at the size it will run. Approving a URL you have not looked
                      at is not a review. */
@@ -278,6 +295,59 @@ export function SponsorManagement() {
       ) : null}
 
       {/*
+        Inquiries from the public "Contact us" form — contact-only packages (Diamond, Kingdom
+        Legacy) and questions. Each one was also emailed to ops; this is the record of who has
+        been answered.
+      */}
+      {inquiries.data && inquiries.data.length > 0 ? (
+        <Queue>
+          <QueueHead>
+            <Inbox size={15} aria-hidden />
+            <b>
+              {inquiries.data.length} open sponsorship{' '}
+              {inquiries.data.length === 1 ? 'inquiry' : 'inquiries'}
+            </b>
+          </QueueHead>
+          <QueueHint>Reply by email, then mark each one contacted, and closed when it is settled.</QueueHint>
+          {inquiries.data.map((q) => (
+            <LeadRow key={q.id}>
+              <div>
+                <Name>
+                  {q.company ? `${q.company} — ${q.name}` : q.name}
+                </Name>
+                <Meta>
+                  {q.program === 'ice_cream_giveaway' ? 'Ice Cream Giveaway' : 'Platform'}
+                  {q.tier ? ` · ${q.tier}` : ''} · <a href={`mailto:${q.email}`}>{q.email}</a>
+                  {q.phone ? ` · ${q.phone}` : ''}
+                </Meta>
+                <Meta>{q.message}</Meta>
+              </div>
+              <ReviewActions>
+                {q.status === 'new' ? (
+                  <Button
+                    size="compact"
+                    variant="secondary"
+                    disabled={setInquiryStatus.isPending}
+                    onClick={() => setInquiryStatus.mutate({ id: q.id, status: 'contacted' })}
+                  >
+                    Mark contacted
+                  </Button>
+                ) : null}
+                <Button
+                  size="compact"
+                  variant="tertiary"
+                  disabled={setInquiryStatus.isPending}
+                  onClick={() => setInquiryStatus.mutate({ id: q.id, status: 'closed' })}
+                >
+                  Close
+                </Button>
+              </ReviewActions>
+            </LeadRow>
+          ))}
+        </Queue>
+      ) : null}
+
+      {/*
         Sponsor leads from the landing-page waitlist. These were being collected and shown to
         nobody — the only endpoint was a bare count, so every raised hand landed in a table no
         screen exposed.
@@ -309,7 +379,7 @@ export function SponsorManagement() {
 
       {sponsors.length === 0 ? (
         <EmptyState
-          icon="🤝"
+          icon={<HandshakeIcon size={28} strokeWidth={1.75} />}
           title="No sponsors yet"
           description="Add one to put their logo on the landing page and attribute signups to their link."
         />

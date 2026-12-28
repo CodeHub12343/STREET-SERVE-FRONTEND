@@ -1,7 +1,7 @@
 'use client';
 
 import { SellerRtoListings } from '@/features/rto';
-import { VendorBusinessGate } from '@/features/vendor';
+import { VendorBusinessGate } from '@/features/vendor/components/VendorBusinessGate';
 import { useRequireAnyRole } from '@/lib/auth/guards';
 import { env } from '@/lib/env';
 

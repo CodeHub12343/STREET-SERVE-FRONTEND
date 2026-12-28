@@ -37,7 +37,7 @@ const COMMERCE_META: Record<string, { label: string; body: string }> = {
 
 const META: Record<BusinessModule, { label: string; body: string }> = {
   live_presence: { label: 'Live status', body: 'Appear on the map when you go live.' },
-  profile: { label: 'Business profile', body: 'Your public page on StreetServe.' },
+  profile: { label: 'Business profile', body: 'Your public page on StreetServes.' },
   reviews: { label: 'Reviews', body: 'Customers rate you after a sale.' },
   messaging: { label: 'Messages', body: 'Chat with customers.' },
   payouts: { label: 'Payouts', body: 'Get paid out to your bank.' },
@@ -168,7 +168,7 @@ export function ModulesManager({ businessId }: { businessId: string }) {
 
       {optional.length === 0 ? (
         <Banner tone="info" title="Nothing to configure yet">
-          Your category runs on the core StreetServe capabilities.
+          Your category runs on the core StreetServes capabilities.
         </Banner>
       ) : (
         <List>
@@ -261,7 +261,7 @@ const Choice = styled.button<{ $on: boolean }>`
   color: inherit;
   cursor: ${({ disabled }) => (disabled ? 'default' : 'pointer')};
   svg {
-    color: ${({ theme }) => theme.color.accentPrimary};
+    color: ${({ theme }) => theme.color.accentPrimaryText};
     flex: none;
   }
 `;

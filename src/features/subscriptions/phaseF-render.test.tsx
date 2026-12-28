@@ -49,7 +49,7 @@ describe('F-2/F-4 seller membership (demo mode)', () => {
 
     // And it says whose money the discount is — ours, not the hub's.
     expect(
-      screen.getByText(/comes out of StreetServe’s cut — the hub still gets its full share/),
+      screen.getByText(/comes out of StreetServes’s cut — the hub still gets its full share/),
     ).toBeInTheDocument();
   });
 

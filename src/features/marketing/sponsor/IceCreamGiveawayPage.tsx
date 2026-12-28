@@ -13,6 +13,7 @@
  * readable without an account on purpose; a sponsor has to be able to see what a package costs
  * before deciding whether to make an account.
  */
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import styled from 'styled-components';
 import { IceCream2, ShieldCheck } from 'lucide-react';
@@ -21,7 +22,9 @@ import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { formatCents } from '@/lib/money';
 import { giveawayProgram } from '../content';
+import { giveawayComparison, type GiveawayCatalogue } from './catalogue';
 import { SponsorCheckout } from './SponsorCheckout';
+import { SponsorInquiryForm } from './SponsorInquiryForm';
 
 interface PublicSponsor {
   id: string;
@@ -32,7 +35,16 @@ interface PublicSponsor {
   utmCode: string;
 }
 
-export function IceCreamGiveawayPage() {
+export interface IceCreamGiveawayPageProps {
+  /**
+   * The giveaway rate card, read on the server from the backend tier table — the same table the
+   * checkout prices from and the fulfilment tracker counts against. Null when it could not be
+   * loaded; the page then says so instead of printing a remembered price list.
+   */
+  catalogue: GiveawayCatalogue | null;
+}
+
+export function IceCreamGiveawayPage({ catalogue }: IceCreamGiveawayPageProps) {
   /**
    * The public roster for this program. Platform sponsors are deliberately excluded by passing
    * the program filter — a $3K Silver giveaway sponsor and a long-running $999/mo platform
@@ -45,7 +57,9 @@ export function IceCreamGiveawayPage() {
     staleTime: 60_000,
   });
 
-  const { packages, comparison, hero, roster, disclaimer, contact } = giveawayProgram;
+  const { hero, roster, disclaimer, contact } = giveawayProgram;
+  const packages = catalogue?.tiers ?? [];
+  const comparison = giveawayComparison(packages);
 
   return (
     <Page>
@@ -62,18 +76,29 @@ export function IceCreamGiveawayPage() {
           ))}
         </HeroBullets>
         <AimNote>{hero.aim}</AimNote>
+        <CampaignLink href="/ice-cream-giveaway">
+          See the live campaign: dates, figures and free ice cream registration →
+        </CampaignLink>
       </Hero>
 
       <Section id="packages" aria-labelledby="packages-title">
         <SectionHead>
           <SectionBadge>Packages at a glance</SectionBadge>
-          <SectionTitle id="packages-title">Four ways to back the giveaway.</SectionTitle>
+          <SectionTitle id="packages-title">
+            {packages.length ? `${packages.length} ways to back the giveaway.` : 'Ways to back the giveaway.'}
+          </SectionTitle>
           <SectionBody>
             Every package runs 90 days. The server re-derives every price when you pay, so the
             amount on your receipt matches the figure on this page down to the cent.
           </SectionBody>
         </SectionHead>
 
+        {packages.length === 0 ? (
+          <Unavailable role="status">
+            Our package details couldn’t be loaded just now. Refresh in a moment, or use the
+            inquiry form below and we’ll reply with the current rate card.
+          </Unavailable>
+        ) : (
         <PackageGrid>
           {packages.map((pkg) => (
             <PackageCard key={pkg.slug}>
@@ -100,23 +125,25 @@ export function IceCreamGiveawayPage() {
                 </li>
               </PkgLines>
 
-              {'note' in pkg && pkg.note ? <PkgNote>{pkg.note}</PkgNote> : null}
+              {pkg.note ? <PkgNote>{pkg.note}</PkgNote> : null}
 
-              {'contactOnly' in pkg && pkg.contactOnly ? (
+              {!pkg.selfServe ? (
                 /*
                   Diamond is a conversation, not a purchase. The anchor replaces what would be a
                   Buy button on the self-serve tiers; the checkout below (which fetches only
                   self-serve tiers from the server) never offers Diamond as a selectable option.
                 */
-                <PkgContactCta href={pkg.contactCta.href}>
-                  {pkg.contactCta.label} →
+                <PkgContactCta href={giveawayProgram.contactCtaHref(pkg.slug)}>
+                  Contact us about {pkg.name} →
                 </PkgContactCta>
               ) : null}
             </PackageCard>
           ))}
         </PackageGrid>
+        )}
       </Section>
 
+      {packages.length ? (
       <Section id="comparison" aria-labelledby="comparison-title">
         <SectionHead>
           <SectionBadge>Side-by-side</SectionBadge>
@@ -153,6 +180,7 @@ export function IceCreamGiveawayPage() {
           </ComparisonTable>
         </TableScroll>
       </Section>
+      ) : null}
 
       <Section id="checkout" aria-labelledby="checkout-title">
         <SectionHead>
@@ -163,7 +191,11 @@ export function IceCreamGiveawayPage() {
             before it goes live; if we can&apos;t run it, you&apos;re refunded in full.
           </SectionBody>
         </SectionHead>
-        <SponsorCheckout program="ice_cream_giveaway" returnTo="/sponsor/ice-cream-giveaway" />
+        <SponsorCheckout
+          program="ice_cream_giveaway"
+          returnTo="/sponsor/ice-cream-giveaway"
+          catalogue={catalogue}
+        />
       </Section>
 
       <Section id="roster" aria-labelledby="roster-title">
@@ -192,6 +224,8 @@ export function IceCreamGiveawayPage() {
         )}
       </Section>
 
+      <SponsorInquiryForm program="ice_cream_giveaway" catalogue={catalogue} />
+
       <Reassure>
         <ShieldCheck size={16} aria-hidden />
         <span>{disclaimer}</span>
@@ -213,6 +247,16 @@ const Page = styled.div`
   margin: 0 auto;
   padding: ${({ theme }) => theme.space[6]}px ${({ theme }) => theme.space[5]}px
     ${({ theme }) => theme.space[7]}px;
+`;
+
+const Unavailable = styled.p`
+  margin: 0;
+  padding: ${({ theme }) => theme.space[5]}px;
+  border-radius: ${({ theme }) => theme.radius.card}px;
+  border: 1px dashed ${({ theme }) => theme.color.line2};
+  color: ${({ theme }) => theme.color.textSecondary};
+  text-align: center;
+  line-height: 1.6;
 `;
 
 const Hero = styled.header`
@@ -342,7 +386,7 @@ const PkgTerm = styled.small`
 const PkgKicker = styled.p`
   font-size: 13px;
   font-weight: 700;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
 `;
 
 const PkgPitch = styled.p`
@@ -495,7 +539,16 @@ const Contact = styled.p`
   color: ${({ theme }) => theme.color.textSecondary};
   font-size: 14px;
   a {
-    color: ${({ theme }) => theme.color.accentPrimary};
+    color: ${({ theme }) => theme.color.accentPrimaryText};
     text-decoration: underline;
   }
+`;
+
+const CampaignLink = styled(Link)`
+  justify-self: start;
+  font-weight: 700;
+  font-size: 15px;
+  color: ${({ theme }) => theme.color.accentPrimaryText};
+  text-decoration: underline;
+  text-underline-offset: 3px;
 `;

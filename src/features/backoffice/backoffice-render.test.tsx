@@ -142,7 +142,7 @@ describe('back office (7.10 / ADR-002)', () => {
         paidAt: null,
         notes: null,
         disclosure:
-          'Marking this paid records what you tell us. StreetServe did not process this payment.',
+          'Marking this paid records what you tell us. StreetServes did not process this payment.',
       },
     ];
     await renderBackOffice();

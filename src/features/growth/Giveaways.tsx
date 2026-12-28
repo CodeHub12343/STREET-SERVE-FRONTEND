@@ -99,7 +99,7 @@ const Icon = styled.span`
   flex: none;
   border-radius: 50%;
   background: ${({ theme }) => `color-mix(in srgb, ${theme.color.accentPrimary} 14%, transparent)`};
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
 `;
 const Info = styled.div`
   flex: 1;

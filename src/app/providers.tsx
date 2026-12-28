@@ -14,6 +14,7 @@ import { AuthTokenBridge } from '@/lib/auth/AuthTokenBridge';
 import { SocketProvider } from '@/lib/socket/SocketProvider';
 import { ToastProvider } from '@/components/feedback/ToastProvider';
 import { OfflineBanner } from '@/components/pwa/OfflineBanner';
+import { DemoRibbon } from '@/components/dev/DemoRibbon';
 import { InstallPrompt } from '@/components/pwa/InstallPrompt';
 import { NotificationRealtime, NotificationToaster } from '@/features/notifications';
 import { env, isAuthConfigured } from '@/lib/env';
@@ -38,6 +39,7 @@ function Inner({ children }: { children: ReactNode }) {
                 {/* Live inbox for every screen, including flows that hide the bell. */}
                 <NotificationRealtime />
                 <OfflineBanner />
+                <DemoRibbon />
                 {children}
                 <InstallPrompt />
                 </NotificationToaster>

@@ -315,7 +315,7 @@ const HeadCta = styled.a`
   gap: 6px;
   font-size: 13px;
   font-weight: 700;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
   &:hover {
     text-decoration: underline;
   }

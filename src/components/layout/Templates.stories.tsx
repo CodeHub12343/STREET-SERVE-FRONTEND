@@ -12,6 +12,7 @@ import { Input } from '@/components/primitives/Input';
 import { Tabs } from '@/components/primitives/Tabs';
 import { IconButton } from '@/components/primitives/IconButton';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { Receipt as ReceiptIcon } from 'lucide-react';
 
 const meta: Meta = { title: 'Layout/Templates', parameters: { layout: 'fullscreen' } };
 export default meta;
@@ -20,7 +21,7 @@ type Story = StoryObj;
 export const TabPageTemplate: Story = {
   render: () => (
     <TabPage title="Orders" actions={<Button size="compact" variant="tertiary">Filter</Button>}>
-      <EmptyState icon="🧾" title="No orders yet" description="Your orders will show up here." />
+      <EmptyState icon={<ReceiptIcon size={28} strokeWidth={1.75} />} title="No orders yet" description="Your orders will show up here." />
     </TabPage>
   ),
 };

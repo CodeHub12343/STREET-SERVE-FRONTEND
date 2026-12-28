@@ -27,6 +27,7 @@ import {
   useShelterReport,
 } from '../hooks/useShelter';
 import type { EnrollResult } from '../types';
+import { CheckCircle2 as CheckCircle2Icon } from 'lucide-react';
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
@@ -68,7 +69,7 @@ export function ShelterConsole({ partnerId }: { partnerId: string }) {
         <Skeleton $h="120px" $radius={16} />
       ) : !ledger.data || ledger.data.entries.length === 0 ? (
         <EmptyState
-          icon="✅"
+          icon={<CheckCircle2Icon size={28} strokeWidth={1.75} />}
           title="Nothing outstanding"
           description="When a resident earns, their share arrives here for you to hand over."
         />

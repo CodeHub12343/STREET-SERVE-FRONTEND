@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { formatCents } from '@/lib/money';
 import { useLedgerAccounts, useLedgerEntries } from '../hooks/useFinance';
 import type { LedgerAccount } from '../types';
+import { NotebookText as NotebookTextIcon } from 'lucide-react';
 
 const OWNER_TYPES = [
   { value: '', label: 'All owners' },
@@ -56,7 +57,7 @@ export function LedgerExplorer() {
       {isLoading ? (
         <Skeleton $h="200px" $radius={16} />
       ) : !accounts || accounts.length === 0 ? (
-        <EmptyState icon="📒" title="No ledger accounts" description="Accounts open automatically as money moves." />
+        <EmptyState icon={<NotebookTextIcon size={28} strokeWidth={1.75} />} title="No ledger accounts" description="Accounts open automatically as money moves." />
       ) : (
         <Split>
           <Accounts>

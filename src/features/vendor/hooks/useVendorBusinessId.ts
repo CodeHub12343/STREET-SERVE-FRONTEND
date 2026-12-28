@@ -39,7 +39,8 @@ export function useVendorBusiness(): VendorBusinessState {
   const query = useQuery<MyBusiness[]>({
     queryKey: keys.myBusinesses,
     queryFn: () =>
-      isMapDemo
+      // Inline env check (not `isMapDemo`) so a production build folds this branch away — see lib/demo.ts.
+      process.env.NEXT_PUBLIC_MAP_DEMO === 'true'
         ? Promise.resolve([
             {
               id: DEMO_VENDOR_BUSINESS_ID,

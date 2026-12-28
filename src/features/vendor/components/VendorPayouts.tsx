@@ -18,6 +18,7 @@ import { useToast } from '@/components/feedback/ToastProvider';
 import { formatCents } from '@/lib/money';
 import { formatRelativeMinutes } from '@/lib/format';
 import { useVendorPayouts } from '../hooks/useVendorPayouts';
+import { Receipt as ReceiptIcon } from 'lucide-react';
 
 const TIER_LABEL: Record<string, string> = {
   tier0: 'Standard payouts',
@@ -121,7 +122,7 @@ export function VendorPayouts({ businessId }: { businessId: string }) {
 
       <SectionTitle>Recent earnings</SectionTitle>
       {earnings.length === 0 ? (
-        <EmptyState icon="🧾" title="No earnings yet" description="Sales you make will show up here with their net after fees." />
+        <EmptyState icon={<ReceiptIcon size={28} strokeWidth={1.75} />} title="No earnings yet" description="Sales you make will show up here with their net after fees." />
       ) : (
         <List>
           {earnings.map((e) => (

@@ -17,6 +17,26 @@
  * makes that constraint free: the shapes below never name the feature types and are still verified
  * against them.
  */
+
+/**
+ * ═══ Production builds carry none of this data. ═══
+ *
+ * Every fixture below is behind `if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return
+ * fixturesOff();` as the first line of its function. The check is written out INLINE, not through
+ * `isMapDemo`, on purpose: Next replaces `process.env.NEXT_PUBLIC_*` with a literal at build time,
+ * so in a non-demo build the line becomes `if (true) return …` and the minifier deletes everything
+ * after it — the sample businesses, menus and messages never reach a production bundle. A shared
+ * `isMapDemo` constant imported from another module cannot be folded that way, which is how the
+ * fixtures used to ship in production chunks even though nothing showed them.
+ *
+ * Calling a fixture in a non-demo build throws. That is deliberate: a call site that reaches one
+ * without an `isMapDemo` guard would otherwise put sample data in front of a real user.
+ */
+function fixturesOff(): never {
+  throw new Error(
+    'Demo fixtures were requested in a build with NEXT_PUBLIC_MAP_DEMO off — the call site is missing its isMapDemo guard.',
+  );
+}
 export interface DemoMenuItem {
   id: string;
   name: string;
@@ -53,7 +73,11 @@ export interface DemoBusiness {
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 
-export const DEMO_BUSINESSES: DemoBusiness[] = [
+let demoBusinessCache: DemoBusiness[] | null = null;
+/** The sample businesses. Memoised so repeated calls return the same objects. */
+export function demoBusinesses(): DemoBusiness[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
+  return (demoBusinessCache ??= [
   {
     id: 'biz_taco', sessionId: 'sess_taco', name: 'Taco Loco', category: 'food',
     lngLat: [-120.9969, 37.6391], status: 'driving', etaMin: 2, rating: 4.8, reviewCount: 214,
@@ -126,10 +150,12 @@ export const DEMO_BUSINESSES: DemoBusiness[] = [
     reviews: [{ id: 'r1', author: 'Theo', rating: 4, body: 'Fun show, tasty scoop.', createdAt: daysAgo(12) }],
     queue: { count: 0, cap: 15, schedule: [{ position: 1, percent: 5 }] },
   },
-];
+  ]);
+}
 
 export function findDemoBusiness(id: string): DemoBusiness | undefined {
-  return DEMO_BUSINESSES.find((b) => b.id === id);
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
+  return demoBusinesses().find((b) => b.id === id);
 }
 
 // ---- Vendor side (Milestone 5) ----
@@ -147,6 +173,7 @@ export interface DemoWaveRequest {
 }
 
 export function demoIncomingWaves(): DemoWaveRequest[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [
     { id: 'wq_1', customerName: 'Alex R.', note: 'By the blue truck near the park', slaDeadline: secs(230), distanceLabel: '0.3 mi' },
     { id: 'wq_2', customerName: 'Jordan P.', slaDeadline: secs(170), distanceLabel: '0.1 mi' },
@@ -182,14 +209,20 @@ export interface DemoProduct {
   distanceLabel: string;
 }
 
-export const DEMO_PRODUCTS: DemoProduct[] = [
+let demoProductCache: DemoProduct[] | null = null;
+/** The sample consignment products. */
+export function demoProducts(): DemoProduct[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
+  return (demoProductCache ??= [
   { id: 'prod_candle', hubId: DEMO_HUB_BUSINESS_ID, hubName: DEMO_HUB_NAME, name: 'Soy Candles (12-pack)', category: 'shopping', declaredValueCents: 24000, sellerSplitPercent: 70, returnWindowDays: 14, quantityAvailable: 12, conditionNotes: 'Sealed, no chips', lngLat: [-120.9969, 37.6391], distanceLabel: '0.4 mi' },
   { id: 'prod_tote', hubId: DEMO_HUB_BUSINESS_ID, hubName: DEMO_HUB_NAME, name: 'Canvas Tote Bags (10)', category: 'shopping', declaredValueCents: 15000, sellerSplitPercent: 65, returnWindowDays: 21, quantityAvailable: 10, conditionNotes: 'Screen-printed, minor variance', lngLat: [-120.9925, 37.6415], distanceLabel: '0.6 mi' },
   { id: 'prod_honey', hubId: DEMO_HUB_BUSINESS_ID, hubName: DEMO_HUB_NAME, name: 'Local Honey Jars (24)', category: 'food', declaredValueCents: 30000, sellerSplitPercent: 60, returnWindowDays: 30, quantityAvailable: 24, conditionNotes: 'Glass — handle with care', lngLat: [-121.0015, 37.6362], distanceLabel: '0.3 mi' },
-];
+  ]);
+}
 
 export function findDemoProduct(id: string): DemoProduct | undefined {
-  return DEMO_PRODUCTS.find((p) => p.id === id);
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
+  return demoProducts().find((p) => p.id === id);
 }
 
 export interface DemoCheckout {
@@ -211,6 +244,7 @@ export interface DemoCheckout {
 }
 
 export function demoSellerCheckouts(): DemoCheckout[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [
     { id: 'co_1', productId: 'prod_candle', productName: 'Soy Candles (12-pack)', hubName: DEMO_HUB_NAME, quantity: 12, soldQty: 5, sellerSplitPercent: 70, unitPriceCents: 2500, checkedOutAt: daysAgo(2), returnDeadline: new Date(Date.now() + 3 * 86_400_000).toISOString(), status: 'active', termDays: 30, expiresAt: new Date(Date.now() + 12 * 86_400_000).toISOString(), currentUnitPriceCents: 2500, minimumAuthorizedPriceCents: 2000 },
     { id: 'co_2', productId: 'prod_honey', productName: 'Local Honey Jars (24)', hubName: DEMO_HUB_NAME, quantity: 24, soldQty: 20, sellerSplitPercent: 60, unitPriceCents: 1500, checkedOutAt: daysAgo(6), returnDeadline: new Date(Date.now() + 12 * 3_600_000).toISOString(), status: 'active' },
@@ -258,6 +292,7 @@ export interface DemoFeePreview {
 }
 
 export function demoFeePreview(unitPriceCents: number, splitPercent: number, quantity: number): DemoFeePreview {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   const grossCents = Math.max(0, Math.round(unitPriceCents)) * Math.max(1, quantity);
   const platformFeeCents = Math.floor((grossCents * 1000) / 10000); // consignment 10%
   const distributable = grossCents - platformFeeCents;
@@ -285,6 +320,7 @@ export function demoFeePreview(unitPriceCents: number, splitPercent: number, qua
 const ymd = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 
 export function demoSellerEarnings(): DemoSellerEarnings {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   const checkouts = demoSellerCheckouts();
   const pendingGross = checkouts.reduce((s, c) => s + c.soldQty * c.unitPriceCents, 0);
   // One already-settled payout (10% platform fee, 70% seller split), plus a couple of recent days.
@@ -340,7 +376,8 @@ export interface DemoTrendingItem {
 }
 
 export function demoTrending(): DemoTrendingItem[] {
-  return DEMO_BUSINESSES.filter((b) => b.status !== 'away')
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
+  return demoBusinesses().filter((b) => b.status !== 'away')
     .map((b) => {
       const discountPercent = b.queue.cap ?? 0;
       const queueCount = b.queue.count ?? 0;
@@ -378,6 +415,7 @@ export interface DemoAiRec {
 }
 
 export function demoAiRecs(): DemoAiRec[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [
     { id: 'ai_1', title: 'Sell candles near Graceada Park today', why: 'Weekend foot traffic peaks 11am–2pm and your candles sell 2× faster there.', action: 'Reserve more candles' },
     { id: 'ai_2', title: 'Restock honey — you’re 83% sold', why: 'At your current rate you’ll be out by tomorrow; the hub has 24 more.', action: 'Reserve honey' },
@@ -396,6 +434,7 @@ export interface DemoPendingCheckout {
 }
 
 export function demoPendingCheckouts(): DemoPendingCheckout[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [
     { id: 'pc_1', sellerName: 'Dana W.', productName: 'Soy Candles (12-pack)', quantity: 12, trustScore: 88, requestedAt: secs(-600), shelterCosigned: false },
     { id: 'pc_2', sellerName: 'Marcus T.', productName: 'Canvas Tote Bags (10)', quantity: 10, trustScore: 72, requestedAt: secs(-1800), shelterCosigned: true },
@@ -420,12 +459,14 @@ export interface DemoMessage {
 }
 
 export function demoThreads(): DemoThread[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [
     { id: 'th_taco', businessId: 'biz_taco', businessName: 'Taco Loco', lastMessage: 'Parked at Graceada til 2pm!', lastAt: secs(-300), unread: 1 },
     { id: 'th_bean', businessId: 'biz_bean', businessName: 'Bean Bus', lastMessage: 'Thanks for the order 🙌', lastAt: daysAgo(1), unread: 0 },
   ];
 }
 export function demoMessages(threadId: string): DemoMessage[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   if (threadId === 'th_taco') {
     return [
       { id: 'm1', threadId, from: 'me', body: 'Are you near Graceada Park today?', at: secs(-900) },
@@ -448,11 +489,13 @@ export interface DemoBooking {
   priceCents: number;
 }
 export function demoBookings(): DemoBooking[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [
     { id: 'bk_1', businessId: 'biz_fix', businessName: 'Fix-It Mobile', service: 'Phone screen repair', startAt: new Date(Date.now() + 2 * 86_400_000).toISOString(), status: 'confirmed', priceCents: 6000 },
   ];
 }
 export function demoAvailability(): { value: string; label: string }[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   const base = Date.now();
   return [0, 1, 2, 3].map((d) => {
     const t = new Date(base + (d + 1) * 3_600_000 * 6);
@@ -470,6 +513,7 @@ export interface DemoNotification {
   deeplink?: string;
 }
 export function demoNotifications(): DemoNotification[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [
     { id: 'n1', category: 'wave', title: 'Taco Loco accepted your wave', body: 'They’re ~3 min away.', at: secs(-120), read: false, deeplink: '/wave/wave_demo' },
     { id: 'n2', category: 'order', title: 'Order ready for pickup', body: 'Bean Bus — order #2214', at: secs(-1800), read: false, deeplink: '/orders' },
@@ -478,20 +522,6 @@ export function demoNotifications(): DemoNotification[] {
   ];
 }
 
-export interface NotificationCategory {
-  key: DemoNotification['category'];
-  label: string;
-  /** Safety-critical categories are un-mutable (Flow 12). */
-  locked: boolean;
-}
-export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
-  { key: 'wave', label: 'Wave-downs & queue', locked: false },
-  { key: 'order', label: 'Orders & bookings', locked: false },
-  { key: 'message', label: 'Messages', locked: false },
-  { key: 'payout', label: 'Payouts', locked: true },
-  { key: 'dispute', label: 'Disputes', locked: true },
-  { key: 'verification', label: 'Verification', locked: true },
-];
 
 export type HistoryKind = 'order' | 'wave' | 'booking';
 export interface DemoHistoryItem {
@@ -505,6 +535,7 @@ export interface DemoHistoryItem {
   deeplink: string;
 }
 export function demoOrderHistory(): DemoHistoryItem[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [
     { id: 'h1', kind: 'order', title: 'Taco Loco', subtitle: 'Birria Tacos + Elote', amountCents: 1500, at: secs(-1800), status: 'Completed', deeplink: '/order/txn_demo/receipt' },
     { id: 'h2', kind: 'wave', title: 'Bean Bus', subtitle: 'Wave-down · 10% line-up discount', amountCents: 540, at: daysAgo(1), status: 'Completed', deeplink: '/order/txn_demo/receipt' },
@@ -518,6 +549,7 @@ export function demoOrderHistory(): DemoHistoryItem[] {
  * direct navigation, when nothing was placed in this session (no cached create result).
  */
 export function demoReceipt(id: string) {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   const subtotalCents = 1500;
   const discountCents = 150; // 10% line-up discount
   const tipCents = 135; // round-up
@@ -547,6 +579,7 @@ export function demoReceipt(id: string) {
 }
 
 export function demoVendorAnalytics() {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return {
     salesTodayCents: 48200,
     salesWeekCents: 291500,
@@ -560,6 +593,7 @@ export function demoVendorAnalytics() {
 
 // ---- Admin / Trust & Safety (Milestone 8) ----
 export function demoAdminOverview() {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return {
     city: 'Modesto, CA',
     liveSessions: 42,
@@ -596,6 +630,7 @@ export interface DemoDispute {
   evidence: { id: string; by: string; note: string }[];
 }
 export function demoDisputes(): DemoDispute[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [
     { id: '4471', subject: 'Item not as described', type: 'checkout', claimant: 'Dana W.', respondent: 'Modesto Maker Market', amountCents: 24000, status: 'open', slaDeadline: new Date(Date.now() + 2 * 86_400_000).toISOString(), openedAt: daysAgo(1), summary: 'Seller claims candles arrived cracked; hub disputes condition at checkout.', evidence: [{ id: 'e1', by: 'Dana W.', note: 'Photo of cracked jars' }, { id: 'e2', by: 'Hub', note: 'Checkout condition photo (intact)' }] },
     { id: '4468', subject: 'Charged after cancel', type: 'transaction', claimant: 'Sam T.', respondent: 'Taco Loco', amountCents: 1800, status: 'awaiting-evidence', slaDeadline: new Date(Date.now() + 12 * 3_600_000).toISOString(), openedAt: daysAgo(2), summary: 'Customer says order was cancelled but a charge appeared.', evidence: [{ id: 'e1', by: 'Sam T.', note: 'Bank statement screenshot' }] },
@@ -617,6 +652,7 @@ export interface DemoLicenseDoc {
   submittedAt: string;
 }
 export function demoCategoryReview() {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return {
     suggestions: [
       { id: 'cs1', name: 'Mobile Barber', suggestedBy: 'Ray’s Cuts', regulated: true, requiresLicense: true },
@@ -638,6 +674,7 @@ export interface DemoFraudFlag {
   at: string;
 }
 export function demoFraudFlags(): DemoFraudFlag[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [
     { id: 'f1', kind: 'device-duplicate', subject: 'user_8821', detail: '3 accounts share one device fingerprint claiming ping tips.', severity: 'high', at: secs(-1200) },
     { id: 'f2', kind: 'oversell', subject: 'co_2210', detail: 'Repeated oversell attempts on honey checkout (blocked).', severity: 'medium', at: secs(-3600) },
@@ -655,6 +692,7 @@ export interface DemoAdminUser {
   joinedAt: string;
 }
 export function demoAdminUsers(): DemoAdminUser[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [
     { id: 'u1', name: 'Dana Wells', roles: ['customer', 'seller'], tier: 'silver', status: 'active', joinedAt: daysAgo(40) },
     { id: 'u2', name: 'Marcus Lee', roles: ['customer', 'vendor'], tier: 'gold', status: 'active', joinedAt: daysAgo(120) },
@@ -664,6 +702,7 @@ export function demoAdminUsers(): DemoAdminUser[] {
 }
 
 export function demoSponsors() {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [
     { id: 'sp1', name: 'Modesto Chamber of Commerce', tier: 'Gold', spendCents: 500000, impressions: 128000 },
     { id: 'sp2', name: 'Valley Credit Union', tier: 'Silver', spendCents: 250000, impressions: 74000 },
@@ -672,10 +711,12 @@ export function demoSponsors() {
 
 // ---- V1.x features (Milestone 9) ----
 export function demoGiftRedemption(code: string) {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return { code, businessName: 'Bean Bus', item: 'Honey Lavender Latte', amountCents: 600, from: 'A friend', expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() };
 }
 
 export function demoSpotMeContext(businessId: string) {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   const b = findDemoBusiness(businessId);
   return { businessName: b?.name ?? 'Business', trustScore: b?.trustScore ?? 80, maxCents: 2000, historyDays: 45 };
 }
@@ -689,6 +730,7 @@ export interface DemoPingBudget {
   conversions: number;
 }
 export function demoPingBudget(): DemoPingBudget {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return { fundedCents: 5000, spentCents: 3200, tipPerShareCents: 50, paused: false, shares: 64, conversions: 41 };
 }
 
@@ -700,20 +742,16 @@ export interface DemoGiveaway {
   active: boolean;
 }
 export function demoGiveaways(): DemoGiveaway[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [{ id: 'gv1', item: 'Free birria taco', dailyCap: 20, claimedToday: 12, active: true }];
 }
 
 // Jobs fixtures moved to lib/demo.jobs.ts — the gig lifecycle needs mutable state (claim → check
 // in → check out), which a bare fixture function can't hold.
 
-export const COACHING_OBJECTIONS = [
-  { key: 'price', label: 'It’s too expensive', response: 'Acknowledge, then anchor to value: “I hear you — these are hand-poured and last 40+ hours. That’s about 12¢ an hour of cozy.” Offer the bundle for better per-unit value.' },
-  { key: 'thinking', label: 'I’ll think about it', response: 'Lower the risk: “Totally — want me to hold one for 10 minutes while you look around? No pressure.” Scarcity + a soft close.' },
-  { key: 'cash', label: 'I don’t have cash', response: 'Remove the barrier: “No worries — I take card, Apple Pay, and Google Pay right here.” Show the reader.' },
-  { key: 'comparing', label: 'The one down the street is cheaper', response: 'Differentiate, don’t discount: “They’re great! Mine are [unique thing]. Want to smell the difference?” Engage the senses.' },
-];
 
 export function demoHubForecast() {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return {
     topMovers: [
       { name: 'Soy Candles (12-pack)', sellRate: 0.42, restock: true },
@@ -732,6 +770,7 @@ export interface DemoShelterPartner {
   cap: number;
 }
 export function demoShelterPartners(): DemoShelterPartner[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [
     { id: 'sh1', name: 'Modesto Gospel Mission', status: 'approved', residentsEnrolled: 18, cap: 30 },
     { id: 'sh2', name: 'Salvation Army Modesto', status: 'pending', residentsEnrolled: 0, cap: 25 },
@@ -739,6 +778,7 @@ export function demoShelterPartners(): DemoShelterPartner[] {
 }
 
 export function demoVendorOrders(): DemoVendorOrder[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [
     { id: 'vo_1', customerName: 'Sam T.', items: [{ name: 'Birria Tacos (3)', qty: 1 }, { name: 'Elote', qty: 2 }], totalCents: 2100, status: 'pending', placedAt: secs(-120) },
     { id: 'vo_2', customerName: 'Priya K.', items: [{ name: 'Al Pastor Burrito', qty: 1 }], totalCents: 1000, status: 'pending', placedAt: secs(-60) },

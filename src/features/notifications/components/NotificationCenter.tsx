@@ -29,6 +29,7 @@ import {
   playNotificationSound,
   setNotificationSoundEnabled,
 } from '../toast/notificationSound';
+import { Bell as BellIcon } from 'lucide-react';
 
 const ICON: Record<AppNotification['category'], React.ReactNode> = {
   wave: <Hand size={16} />,
@@ -68,7 +69,7 @@ export function NotificationList({ onNavigate }: { onNavigate?: () => void }) {
       {isLoading ? (
         <List><Skeleton $h="64px" $radius={16} /><Skeleton $h="64px" $radius={16} /></List>
       ) : !notifications || notifications.length === 0 ? (
-        <EmptyState icon="🔔" title="You’re all caught up" description="Wave-downs, orders, payouts and alerts show up here." />
+        <EmptyState icon={<BellIcon size={28} strokeWidth={1.75} />} title="You’re all caught up" description="Wave-downs, orders, payouts and alerts show up here." />
       ) : (
         <List>
           {notifications.map((n) => (

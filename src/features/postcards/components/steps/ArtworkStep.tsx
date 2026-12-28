@@ -290,7 +290,7 @@ const SpecList = styled.ul`
 `;
 
 const SpecLink = styled.a`
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
   font-size: ${({ theme }) => theme.typography.scale[1]}px;
 `;
 

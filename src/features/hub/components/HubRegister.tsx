@@ -25,6 +25,7 @@ import { AppApiError } from '@/lib/api/errors';
 import { endpoints } from '@/lib/api/endpoints';
 import { isMapDemo } from '@/lib/env';
 import { useVendorBusiness } from '@/features/vendor/hooks/useVendorBusinessId';
+import { Store as StoreIcon } from 'lucide-react';
 
 const TOTAL = 2;
 
@@ -79,7 +80,7 @@ export function HubRegister() {
     return (
       <WizardFlow totalSteps={TOTAL} currentStep={1} title="Register your business first" onBack={() => router.back()}>
         <EmptyState
-          icon="🏪"
+          icon={<StoreIcon size={28} strokeWidth={1.75} />}
           title="A hub is a business"
           description="Register your business first, then turn it into a consignment hub so street sellers can stock from you."
           action={<Button onClick={() => router.push('/vendor/register')}>Register your business</Button>}
@@ -137,7 +138,7 @@ export function HubRegister() {
     >
       {step === 1 ? (
         <>
-          <Input label="Hub address" placeholder="1010 10th St, Modesto CA" required value={address} error={error} onChange={(e) => setAddress(e.target.value)} />
+          <Input label="Hub address" placeholder="200 E Santa Clara St, San José CA" required value={address} error={error} onChange={(e) => setAddress(e.target.value)} />
           <Input label="Hours" placeholder="Mon–Sat 9am–6pm" value={hours} onChange={(e) => setHours(e.target.value)} />
         </>
       ) : (

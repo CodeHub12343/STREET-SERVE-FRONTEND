@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * How StreetServe works (Section Breakdown §3) — the Find · Earn · Grow triad with the LP-4
+ * How StreetServes works (Section Breakdown §3) — the Find · Earn · Grow triad with the LP-4
  * illustrated SVG mini-scenes (map design language: rings, routes, split bars).
  */
 import styled from 'styled-components';

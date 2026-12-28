@@ -27,6 +27,7 @@ import {
 } from '../hooks/useJobs';
 import { JobCard } from './JobCard';
 import type { Job, JobType } from '../types';
+import { ClipboardList as ClipboardListIcon, Search as SearchIcon, Wrench as WrenchIcon } from 'lucide-react';
 
 type Feed = 'nearby' | 'mine';
 
@@ -188,7 +189,7 @@ function NearbyFeed({
     if (filtered) {
       return (
         <EmptyState
-          icon="🔍"
+          icon={<SearchIcon size={28} strokeWidth={1.75} />}
           title="No gigs of that kind nearby"
           description="There may be other work near you right now."
           action={
@@ -203,7 +204,7 @@ function NearbyFeed({
     // state points back the other way rather than dead-ending.
     return (
       <EmptyState
-        icon="🛠️"
+        icon={<WrenchIcon size={28} strokeWidth={1.75} />}
         title="No gigs nearby"
         description="New gigs post throughout the day. In the meantime, there may be inventory you can sell."
         action={<BrowseInventoryLink />}
@@ -235,7 +236,7 @@ function MineFeed({
   if (!jobs || jobs.length === 0) {
     return (
       <EmptyState
-        icon="📋"
+        icon={<ClipboardListIcon size={28} strokeWidth={1.75} />}
         title="No gigs yet"
         description="Gigs you claim show up here, with check-in and check-out."
       />

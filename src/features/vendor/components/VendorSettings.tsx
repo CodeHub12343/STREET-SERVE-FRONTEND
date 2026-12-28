@@ -22,6 +22,13 @@ import { AppApiError } from '@/lib/api/errors';
 import { useVendorBusinessDetail } from '../hooks/useVendorBusinessDetail';
 import type { HoursEntry } from '../registration';
 import { BasicsStep } from './register/BasicsStep';
+import { Select } from '@/components/primitives/Select';
+import { TextArea } from '@/components/primitives/TextArea';
+import { HOME_CITIES } from '@/lib/seo/homeCities';
+
+/** Mirror of the backend's `SEO_RULES.minDescriptionChars`: shorter and search engines skip the profile. */
+const LISTABLE_DESCRIPTION_CHARS = 40;
+const DESCRIPTION_MAX = 2000;
 
 export function VendorSettings({ businessId }: { businessId: string }) {
   const { show } = useToast();
@@ -33,6 +40,8 @@ export function VendorSettings({ businessId }: { businessId: string }) {
   const [hours, setHours] = useState<HoursEntry[]>([]);
   const [center, setCenter] = useState<[number, number] | undefined>();
   const [radiusM, setRadiusM] = useState(5000);
+  const [description, setDescription] = useState('');
+  const [homeCity, setHomeCity] = useState('');
   const [hydrated, setHydrated] = useState(false);
 
   // Seed the form from the server once, then leave the user's edits alone.
@@ -43,6 +52,8 @@ export function VendorSettings({ businessId }: { businessId: string }) {
     setHours(business.hours ?? []);
     setCenter(business.serviceArea ?? undefined);
     if (business.serviceRadiusM) setRadiusM(business.serviceRadiusM);
+    setDescription(business.description ?? '');
+    setHomeCity(business.homeCity ?? '');
     setHydrated(true);
   }, [business, hydrated]);
 
@@ -59,7 +70,12 @@ export function VendorSettings({ businessId }: { businessId: string }) {
        * broken again by a field being added to the read model.
        */
       const cleanHours = hours.map((h) => ({ day: h.day, open: h.open, close: h.close }));
-      const patch: Record<string, unknown> = { name: name.trim(), hours: cleanHours };
+      const patch: Record<string, unknown> = {
+        name: name.trim(),
+        hours: cleanHours,
+        description: description.trim(),
+        homeCity: homeCity || null,
+      };
       if (logoUrl) patch.logoUrl = logoUrl;
       if (center) {
         patch.serviceArea = center;
@@ -103,6 +119,27 @@ export function VendorSettings({ businessId }: { businessId: string }) {
         onCenter={setCenter}
         radiusM={radiusM}
         onRadiusM={setRadiusM}
+      />
+
+      <TextArea
+        label="About your business"
+        hint={
+          description.trim().length < LISTABLE_DESCRIPTION_CHARS
+            ? `Shown on your profile. Write at least ${LISTABLE_DESCRIPTION_CHARS} characters so search engines can list your page.`
+            : 'Shown on your profile and in search results.'
+        }
+        value={description}
+        maxLength={DESCRIPTION_MAX}
+        rows={5}
+        onChange={(e) => setDescription(e.target.value)}
+      />
+
+      <Select
+        label="Home city"
+        hint="Where you usually trade. It puts you on that city’s StreetServes page; customers still see where you are live on the map."
+        value={homeCity}
+        onChange={(e) => setHomeCity(e.target.value)}
+        options={[{ value: '', label: 'Not set' }, ...HOME_CITIES.map((c) => ({ value: c.slug, label: c.name }))]}
       />
 
       <Button loading={save.isPending} onClick={() => save.mutate()}>

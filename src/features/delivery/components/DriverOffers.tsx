@@ -31,6 +31,7 @@ import { AppApiError } from '@/lib/api/errors';
 import { formatCents } from '@/lib/money';
 import { useAcceptDelivery, useDeliveryEligibleOffers } from '../hooks/useDeliveryOffers';
 import { ActiveDelivery } from './ActiveDelivery';
+import { IdCard as IdCardIcon, Inbox as InboxIcon } from 'lucide-react';
 
 function DriverOfferRow({ offer }: { offer: { deliveryId: string; payoutCents: number } }) {
   const { show } = useToast();
@@ -64,7 +65,7 @@ export function DriverOffers() {
   if (!eligibility?.eligible) {
     return (
       <EmptyState
-        icon="🪪"
+        icon={<IdCardIcon size={28} strokeWidth={1.75} />}
         title="You can’t take deliveries yet"
         description="Check your driver account — there’s something outstanding."
       />
@@ -78,7 +79,7 @@ export function DriverOffers() {
   if (visible.length === 0) {
     return (
       <EmptyState
-        icon="📭"
+        icon={<InboxIcon size={28} strokeWidth={1.75} />}
         title="Nothing right now"
         // No "stay online to maximise earnings". The platform does not control how much work exists,
         // and implying otherwise is the shape of a guarantee (CR-5).
@@ -159,7 +160,7 @@ const Icon = styled.span`
   flex: none;
   border-radius: 50%;
   background: ${({ theme }) => `color-mix(in srgb, ${theme.color.accentPrimary} 14%, transparent)`};
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
 `;
 const Payout = styled.p`
   font-size: 22px;

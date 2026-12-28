@@ -53,7 +53,7 @@ interface Fulfillment {
   delivered?: Counters;
   startedAt?: string;
   endsAt?: string;
-  reportingCadence?: 'final' | 'monthly';
+  reportingCadence?: 'final' | 'quarterly' | 'monthly';
   events?: Event[];
 }
 
@@ -403,7 +403,7 @@ const HistoryRow = styled.li`
   border: 1px solid ${({ theme }) => theme.color.line};
   font-size: 13.5px;
   a {
-    color: ${({ theme }) => theme.color.accentPrimary};
+    color: ${({ theme }) => theme.color.accentPrimaryText};
     font-weight: 700;
     text-decoration: underline;
   }

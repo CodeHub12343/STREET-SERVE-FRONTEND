@@ -104,7 +104,7 @@ export function ProfileStep() {
       <Input
         label="City"
         hint="Helps us show what’s near you"
-        placeholder="Modesto, CA"
+        placeholder="San José, CA"
         value={city}
         onChange={(e) => setCity(e.target.value)}
       />

@@ -23,6 +23,7 @@
     "e2e:ui": "playwright test --ui",
     "e2e:install": "playwright install chromium webkit",
     "budgets": "node scripts/check-bundle-budgets.mjs",
+    "check:no-demo": "node scripts/check-no-demo-fixtures.mjs",
     "check:pwa": "node scripts/check-pwa.mjs",
     "lhci": "lhci autorun",
     "verify": "npm run typecheck && npm run lint && npm run reachability && npm run audit:deps && npm run test && npm run build && npm run budgets && npm run check:pwa",

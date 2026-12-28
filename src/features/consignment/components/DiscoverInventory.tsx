@@ -19,6 +19,7 @@ import { useTrustBenefits } from '@/features/finance';
 import { ResidentStatus } from '@/features/shelter';
 import { useCredentials } from '@/features/academy';
 import { useProductsNearby } from '../hooks/useConsignment';
+import { Package as PackageIcon } from 'lucide-react';
 
 const TABS = [
   { value: 'all', label: 'All' },
@@ -54,7 +55,7 @@ export function DiscoverInventory() {
       ) : isError ? (
         <ErrorState title="Couldn’t load inventory" message="Something went wrong fetching nearby stock." onRetry={() => void refetch()} />
       ) : items.length === 0 ? (
-        <EmptyState icon="📦" title="No inventory nearby" description="Try another category or widen your area." />
+        <EmptyState icon={<PackageIcon size={28} strokeWidth={1.75} />} title="No inventory nearby" description="Try another category or widen your area." />
       ) : (
         <List>
           {items.map((p) => {

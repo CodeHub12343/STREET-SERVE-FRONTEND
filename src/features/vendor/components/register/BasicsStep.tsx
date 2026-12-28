@@ -13,7 +13,7 @@
  */
 import { useState } from 'react';
 import styled from 'styled-components';
-import { MapPin, Loader2, Upload } from 'lucide-react';
+import { MapPin, Loader2, Truck, Upload } from 'lucide-react';
 import { Input } from '@/components/primitives/Input';
 import { Select } from '@/components/primitives/Select';
 import { Switch } from '@/components/primitives/Switch';
@@ -125,7 +125,9 @@ export function BasicsStep({
       <Field>
         <FieldLabel>Logo</FieldLabel>
         <LogoRow>
-          {logoUrl ? <LogoPreview src={logoUrl} alt="" /> : <LogoEmpty aria-hidden>🚚</LogoEmpty>}
+          {logoUrl ? <LogoPreview src={logoUrl} alt="" /> : <LogoEmpty aria-hidden>
+          <Truck size={22} />
+        </LogoEmpty>}
           <HiddenInput
             id="logo-file"
             type="file"
@@ -263,7 +265,7 @@ const LogoEmpty = styled.span`
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  font-size: 22px;
+  color: ${({ theme }) => theme.color.textSecondary};
   background: ${({ theme }) => theme.color.surfaceRaised2};
 `;
 const HiddenInput = styled.input`

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { OrderReview } from '@/features/orders';
 
-export const metadata: Metadata = { title: 'Your order' };
+/** Transactional step of a profile — kept out of search results; the profile itself is the indexable page. */
+export const metadata: Metadata = { title: 'Your order', robots: { index: false, follow: true } };
 
 /** `?from=queue` = at-the-window context (line-up discount applies); otherwise order-ahead. */
 export default function OrderReviewPage({

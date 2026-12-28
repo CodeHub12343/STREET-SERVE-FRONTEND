@@ -38,8 +38,8 @@ import { useToast } from '@/components/feedback/ToastProvider';
 import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { AppApiError } from '@/lib/api/errors';
-import { useVendorBusiness } from '@/features/vendor';
-import { useBusiness } from '@/features/business';
+import { useVendorBusiness } from '@/features/vendor/hooks/useVendorBusinessId';
+import { useBusiness } from '@/features/business/hooks/useBusiness';
 
 interface MembershipRow {
   membershipId: string;

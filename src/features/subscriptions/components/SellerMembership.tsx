@@ -63,7 +63,7 @@ export function SellerMembership() {
         </Perks>
         {/* Said plainly: the discount is ours to give, not taken from the hub. */}
         <FineNote>
-          The fee discount comes out of StreetServe&rsquo;s cut — the hub still gets its full share.
+          The fee discount comes out of StreetServes&rsquo;s cut — the hub still gets its full share.
         </FineNote>
         <Button fullWidth>Add Seller Plus</Button>
       </Card>
@@ -110,7 +110,7 @@ export function SellerMembership() {
 
         {/*
           The honest description, in the seller's language. This is what we won't collect — not a
-          payout, not cover for anything beyond what you'd owe StreetServe.
+          payout, not cover for anything beyond what you'd owe StreetServes.
         */}
         {/*
           Stated positively and without the vocabulary of insurance. An earlier draft read "this

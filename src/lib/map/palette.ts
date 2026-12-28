@@ -82,36 +82,41 @@ const PAPER: BasemapPalette = {
   fogHorizon: '#CBD9F0',
 };
 
+/**
+ * Ink, lifted toward navy (master spec §5.2) so the dark map matches the Bright Night surfaces
+ * instead of sitting under them as a black slab. Relative steps between land, roads and casings
+ * are kept, so the hierarchy reads the same.
+ */
 const INK: BasemapPalette = {
-  land: '#101216',
-  landcover: '#141A17',
-  park: '#16211A',
-  water: '#0A1721',
+  land: '#131C2E',
+  landcover: '#15222B',
+  park: '#172B25',
+  water: '#0B1A2E',
   waterLabel: '#6E93AB',
-  waterLabelHalo: '#0A1721',
-  building: '#191C22',
-  buildingOutline: '#232830',
-  buildingExtrusion: '#1B1F26',
+  waterLabelHalo: '#0B1A2E',
+  building: '#1B2638',
+  buildingOutline: '#26324A',
+  buildingExtrusion: '#1E2A3E',
   motorway: '#4A4335',
   motorwayCase: '#6B5F45',
-  primary: '#2C313A',
-  primaryCase: '#3B424E',
-  secondary: '#272C34',
-  secondaryCase: '#353B46',
-  residential: '#212630',
-  residentialCase: '#2B313B',
-  path: '#232830',
-  rail: '#2A303A',
-  adminBoundary: '#3A414C',
+  primary: '#33405A',
+  primaryCase: '#43516D',
+  secondary: '#2D3A52',
+  secondaryCase: '#3A4862',
+  residential: '#26324A',
+  residentialCase: '#303D57',
+  path: '#26324A',
+  rail: '#2E3A52',
+  adminBoundary: '#44506A',
   labelCountry: '#8A909C',
   labelCity: '#F0F2F6',
   labelDistrict: '#D6DAE2',
   labelStreet: '#A8ADB8',
   labelPoi: '#949AA6',
-  halo: '#101216',
-  haloSoft: '#0A0C0F',
-  fog: '#101216',
-  fogHorizon: '#13233F',
+  halo: '#131C2E',
+  haloSoft: '#0D1422',
+  fog: '#131C2E',
+  fogHorizon: '#1B3257',
 };
 
 export const BASEMAP_PALETTES: Record<ThemeMode, BasemapPalette> = {
@@ -124,7 +129,7 @@ export function getBasemapPalette(mode: ThemeMode): BasemapPalette {
 }
 
 /**
- * Generic POI classes suppressed because StreetServe renders these categories as its own pins
+ * Generic POI classes suppressed because StreetServes renders these categories as its own pins
  * (§3.5). Without this every coffee pin sits beside a Mapbox coffee icon and the map reads as
  * duplicated — the most visible source of marker-field noise after pin LOD.
  */

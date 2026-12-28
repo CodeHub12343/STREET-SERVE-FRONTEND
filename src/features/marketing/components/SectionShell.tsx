@@ -110,8 +110,11 @@ const Eyebrow = styled.p`
 `;
 
 const Title = styled.h2`
-  font-size: ${displayXL.h2};
-  letter-spacing: -0.02em;
+  font-size: clamp(34px, 9vw, 64px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 `;
 
 const Support = styled.p`

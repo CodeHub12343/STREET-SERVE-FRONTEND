@@ -171,3 +171,19 @@ export function coverCells(
   }
   return [...cells];
 }
+
+/** Human distance, e.g. "350 m" / "2.4 km". */
+export function formatMeters(m: number): string {
+  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
+}
+
+/** Copy shown when there is no real user fix to measure from (MASTER spec §5.7). */
+export const DISTANCE_UNAVAILABLE = 'Distance unavailable';
+
+/**
+ * Distance label from the user's REAL position. Never measured from the map viewport: a panned
+ * map is not where the user is, and a guessed distance is a fabricated one.
+ */
+export function distanceLabel(user: LngLat | null, target: LngLat): string {
+  return user ? formatMeters(distanceMeters(user, target)) : DISTANCE_UNAVAILABLE;
+}

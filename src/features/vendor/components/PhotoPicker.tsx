@@ -141,7 +141,7 @@ const Remove = styled.button`
   border: 1px solid ${({ theme }) => theme.color.line2};
   color: ${({ theme }) => theme.color.textSecondary};
   &:hover {
-    color: ${({ theme }) => theme.color.statusDanger};
+    color: ${({ theme }) => theme.color.statusDangerText};
     border-color: ${({ theme }) => theme.color.statusDanger};
   }
 `;
@@ -158,5 +158,5 @@ const ErrorText = styled.p`
   max-width: 160px;
   font-size: 11px;
   text-align: center;
-  color: ${({ theme }) => theme.color.statusDanger};
+  color: ${({ theme }) => theme.color.statusDangerText};
 `;

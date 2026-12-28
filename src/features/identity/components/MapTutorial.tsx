@@ -88,7 +88,7 @@ const Card = styled.div`
   }
 `;
 const Icon = styled.div`
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
 `;
 const Dots = styled.div`
   display: flex;

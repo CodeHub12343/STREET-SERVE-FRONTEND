@@ -48,7 +48,7 @@ describe('C-4 layer control', () => {
     );
 
     // Collapsed by default — the map is the content, not the chrome.
-    const trigger = screen.getByRole('button', { name: /Map layers, 3 of 4 on/ });
+    const trigger = screen.getByRole('button', { name: /Map layers, 3 of 5 on/ });
     await userEvent.click(trigger);
 
     expect(screen.getByRole('switch', { name: /Businesses/ })).toBeChecked();
@@ -61,6 +61,9 @@ describe('C-4 layer control', () => {
     expect(screen.getByText('Where people are waving and joining lines')).toBeInTheDocument();
     // E-4's layer, added in Phase E and deferred at C-4 for want of an event entity.
     expect(screen.getByRole('switch', { name: /Events/ })).toBeChecked();
+    // Phase 3: taxi counts default OFF, and the row says they are counts, not positions.
+    expect(screen.getByRole('switch', { name: /Taxis/ })).not.toBeChecked();
+    expect(screen.getByText('How many participating taxis are on shift nearby')).toBeInTheDocument();
   });
 
   it('toggles a layer and remembers it in the store', async () => {

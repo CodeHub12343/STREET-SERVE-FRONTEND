@@ -36,6 +36,7 @@ import {
   useSetShelterPartnerStatus,
   useShelterPartners,
 } from './hooks/useShelter';
+import { House as HouseIcon } from 'lucide-react';
 
 export function ShelterManagement() {
   const { show } = useToast();
@@ -151,7 +152,7 @@ export function ShelterManagement() {
 
       {data.length === 0 ? (
         <EmptyState
-          icon="🏠"
+          icon={<HouseIcon size={28} strokeWidth={1.75} />}
           title="No shelter partners yet"
           description="Register an organisation to let their staff enrol residents who have no ID and no bank account."
         />

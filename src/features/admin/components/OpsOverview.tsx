@@ -327,7 +327,7 @@ const SeeAll = styled.button`
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
   cursor: pointer;
 `;
 

@@ -26,6 +26,7 @@ import {
   useVendorServices,
   type VendorService,
 } from '../hooks/useVendorServices';
+import { Wrench as WrenchIcon } from 'lucide-react';
 
 interface Draft {
   id?: string;
@@ -119,7 +120,7 @@ export function ServicesManager({ businessId }: { businessId: string }) {
 
       {(services?.length ?? 0) === 0 ? (
         <EmptyState
-          icon="🛠️"
+          icon={<WrenchIcon size={28} strokeWidth={1.75} />}
           title="No services yet"
           description="Add what you do, how long it takes, and what it costs. Customers can’t book you until there’s at least one."
           action={<Button onClick={openNew}>Add your first service</Button>}

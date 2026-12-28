@@ -15,6 +15,7 @@ import { useToast } from '@/components/feedback/ToastProvider';
 import { AppApiError } from '@/lib/api/errors';
 import { useOpenWorkThread } from '@/features/messaging/hooks/useWorkThread';
 import { useHubHolders, useRecallStock } from '../hooks/useHub';
+import { Store as StoreIcon } from 'lucide-react';
 
 function overdue(iso: string): boolean {
   return new Date(iso).getTime() < Date.now();
@@ -35,7 +36,7 @@ export function HubInventory({ hubId }: { hubId: string }) {
 
   if (isLoading) return <Wrap><Skeleton $h="120px" $radius={16} /></Wrap>;
   if (!holders || holders.length === 0) {
-    return <EmptyState icon="🏪" title="No inventory out" description="When sellers check out your products, you’ll see who holds what here." />;
+    return <EmptyState icon={<StoreIcon size={28} strokeWidth={1.75} />} title="No inventory out" description="When sellers check out your products, you’ll see who holds what here." />;
   }
 
   return (
@@ -243,5 +244,5 @@ const Overdue = styled.span`
   font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
-  color: ${({ theme }) => theme.color.statusDanger};
+  color: ${({ theme }) => theme.color.statusDangerText};
 `;

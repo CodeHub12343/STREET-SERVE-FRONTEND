@@ -4,6 +4,17 @@
  * This is the foundation set; each feature extends it as its screens are built.
  */
 export const endpoints = {
+  /**
+   * Phase 9 (§15) — public, read-only SEO feeds. Read on the server only (sitemap, local landing
+   * pages); each list applies the same listability rule the business profile's robots tag uses.
+   */
+  seo: {
+    businesses: '/seo/businesses',
+    localPages: '/seo/local-pages',
+    sponsors: '/seo/sponsors',
+    local: (city: string, category: string) =>
+      `/seo/local/${encodeURIComponent(city)}/${encodeURIComponent(category)}`,
+  },
   // identity & verification
   me: '/users/me',
   notificationPreferences: '/users/me/notification-preferences',
@@ -35,6 +46,10 @@ export const endpoints = {
   /** The public rate card + buying a placement (self-serve sponsorship). */
   sponsorTiers: '/sponsors/tiers',
   sponsorPurchase: '/sponsors/purchase',
+  /** Public "Contact us" for contact-only packages and questions (replaces mailto links). */
+  sponsorInquiries: '/sponsors/inquiries',
+  adminSponsorInquiries: '/admin/sponsor-inquiries',
+  adminSponsorInquiry: (id: string) => `/admin/sponsor-inquiries/${id}`,
   /** The signed-in sponsor's own fulfillment / campaign dashboard. */
   sponsorMineFulfillment: '/sponsors/me/fulfillment',
   /** Franchise Phase 1 — trucks of the brand that owns this business (profile-sheet section). */
@@ -508,6 +523,140 @@ export const endpoints = {
   financeAccounts: '/finance/accounts',
   financeEntries: '/finance/entries',
   financeReconciliation: '/finance/reconciliation',
+
+  /**
+   * Phase 5 — the Great Ice Cream Giveaway campaign (backend `modules/campaigns`).
+   * Free ice creams (`complimentary`) and record-attempt `qualifying_sale`s are separate ledgers
+   * with separate endpoints; nothing here returns them summed.
+   */
+  campaigns: {
+    campaign: (slug: string) => `/campaigns/${slug}`,
+    stats: (slug: string) => `/campaigns/${slug}/stats`,
+    events: (slug: string) => `/campaigns/${slug}/events`,
+    pass: (slug: string, code: string) => `/campaigns/${slug}/passes/${encodeURIComponent(code)}`,
+    register: (slug: string) => `/campaigns/${slug}/registrations`,
+    mine: (slug: string) => `/campaigns/${slug}/me`,
+    enroll: (slug: string) => `/campaigns/${slug}/trucks`,
+    withdraw: (id: string) => `/campaign-enrollments/${id}/withdraw`,
+    redeem: (eventId: string) => `/campaign-events/${eventId}/redemptions`,
+    myRedemptions: (eventId: string) => `/campaign-events/${eventId}/redemptions/mine`,
+    voidRedemption: (id: string) => `/campaign-redemptions/${id}/void`,
+    admin: {
+      campaign: (slug: string) => `/admin/campaigns/${slug}`,
+      enrollments: (slug: string) => `/admin/campaigns/${slug}/enrollments`,
+      decide: (id: string) => `/admin/campaign-enrollments/${id}/decide`,
+      events: (slug: string) => `/admin/campaigns/${slug}/events`,
+      event: (id: string) => `/admin/campaign-events/${id}`,
+      eventStatus: (id: string) => `/admin/campaign-events/${id}/status`,
+      registrationSummary: (slug: string) => `/admin/campaigns/${slug}/registrations/summary`,
+      exportCsv: (slug: string) => `/admin/campaigns/${slug}/export`,
+      qualifyingSales: (slug: string) => `/admin/campaigns/${slug}/qualifying-sales`,
+      verifySale: (id: string) => `/admin/record-attempt-sales/${id}/verify`,
+    },
+  },
+
+  /**
+   * Phase 7 — social-sharing rewards (backend `modules/sharing`). A reward is paid for a NEW person
+   * who arrived through the sharer's link and completed the campaign's action; a share itself is
+   * recorded as intent only and never described as verified.
+   */
+  sharing: {
+    create: '/promotions',
+    promotion: (id: string) => `/promotions/${id}`,
+    forBusiness: (businessId: string) => `/businesses/${businessId}/promotions`,
+    report: (id: string) => `/promotions/${id}/report`,
+    feed: '/promotions/feed',
+    join: (id: string) => `/promotions/${id}/join`,
+    intent: (code: string) => `/share-links/${code}/events`,
+    attribute: (code: string) => `/share-links/${code}/attribute`,
+    mine: '/share-rewards/mine',
+    /** Public short link; the `/s/[code]` route handler forwards visitors here. */
+    shortLink: (code: string) => `/s/${code}`,
+    admin: {
+      queue: '/admin/share-rewards/queue',
+      decide: (id: string) => `/admin/share-rewards/${id}/decide`,
+      campaignsForReview: '/admin/promotions/review',
+      reviewCampaign: (id: string) => `/admin/promotions/${id}/review`,
+    },
+  },
+
+  /**
+   * Phase 3 — StreetServes Rideshare (backend `modules/transport`). Every action is behind the
+   * default-deny `transport` city gate on the server.
+   */
+  transport: {
+    operators: '/transport/operators',
+    mine: '/transport/operators/mine',
+    operator: (id: string) => `/transport/operators/${id}`,
+    submit: (id: string) => `/transport/operators/${id}/submit`,
+    invite: (id: string) => `/transport/operators/${id}/members/invite`,
+    acceptInvite: (token: string) => `/transport/invites/${token}/accept`,
+    member: (id: string) => `/transport/members/${id}`,
+    vehicles: (id: string) => `/transport/operators/${id}/vehicles`,
+    documents: '/transport/documents',
+    tariff: (id: string) => `/transport/operators/${id}/tariff`,
+    publicProfile: (id: string) => `/transport/operators/${id}/public`,
+    earnings: '/transport/earnings',
+    availability: '/transport/availability',
+    shiftStart: '/transport/shift/start',
+    shiftEnd: '/transport/shift/end',
+    shiftPosition: '/transport/shift/position',
+    admin: {
+      queue: '/admin/transport/queue',
+      documentUrl: (id: string) => `/admin/transport/documents/${id}/url`,
+      decideDocument: (id: string) => `/admin/transport/documents/${id}/decide`,
+      decideOperator: (id: string) => `/admin/transport/operators/${id}/decide`,
+      decideMember: (id: string) => `/admin/transport/members/${id}/decide`,
+      suspend: (id: string) => `/admin/transport/operators/${id}/suspend`,
+      wheelchairVerify: (id: string) => `/admin/transport/vehicles/${id}/wheelchair-verify`,
+    },
+  },
+  rides: {
+    estimate: '/rides/estimate',
+    request: '/rides',
+    hail: '/rides/hail',
+    mine: '/rides/mine',
+    offers: '/rides/offers',
+    ride: (id: string) => `/rides/${id}`,
+    cancel: (id: string) => `/rides/${id}/cancel`,
+    accept: (id: string) => `/rides/${id}/accept`,
+    arrived: (id: string) => `/rides/${id}/arrived`,
+    start: (id: string) => `/rides/${id}/start`,
+    complete: (id: string) => `/rides/${id}/complete`,
+    noShow: (id: string) => `/rides/${id}/no-show`,
+    position: (id: string) => `/rides/${id}/position`,
+    driverCancel: (id: string) => `/rides/${id}/driver-cancel`,
+  },
+  /**
+   * Phase 4 — Pay It Forward transportation: the city ride fund, passenger ride credit, partner
+   * credits, "sponsor a ride", and the public ledger-derived impact page.
+   */
+  rideFund: {
+    credits: '/ride-credits/mine',
+    attest: '/ride-credits/attest',
+    partner: '/ride-credits/partner',
+    issue: '/ride-credits/issue',
+    contributions: '/ride-fund/contributions',
+    impact: '/impact/rides',
+    driverImpact: '/transport/impact/mine',
+    admin: {
+      overview: '/admin/ride-fund',
+      partners: '/admin/ride-fund/partners',
+      partnerActive: (id: string) => `/admin/ride-fund/partners/${id}/active`,
+      resolveFlag: (id: string) => `/admin/ride-fund/flags/${id}/resolve`,
+    },
+  },
+
+  /**
+   * Phase 8A — Future Entrepreneurs. Interest lists only: there is no youth enrolment endpoint until
+   * Stage B passes legal review (spec §11.1).
+   */
+  youth: {
+    program: '/youth/program',
+    interest: '/youth/interest',
+    adminInterests: '/admin/youth-interests',
+    adminInterest: (id: string) => `/admin/youth-interests/${id}`,
+  },
 
   admin: {
     overview: '/admin/overview', // GAP-2 (backend implemented)

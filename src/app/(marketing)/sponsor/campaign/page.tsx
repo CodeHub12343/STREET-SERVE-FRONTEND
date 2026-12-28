@@ -12,7 +12,7 @@ import { SponsorCampaignDashboard } from '@/features/marketing/sponsor/SponsorCa
 export const metadata: Metadata = {
   title: 'Your campaign — Sponsorships',
   description:
-    'Track your StreetServe sponsorship: shout-outs delivered, videos published, postcards mailed, and the next report date.',
+    'Track your StreetServes sponsorship: shout-outs delivered, videos published, postcards mailed, and the next report date.',
 };
 
 export default function SponsorCampaignRoute() {

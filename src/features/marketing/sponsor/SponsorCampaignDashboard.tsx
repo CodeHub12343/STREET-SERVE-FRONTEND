@@ -74,7 +74,7 @@ interface FulfillmentPayload {
   delivered?: Counters;
   startedAt?: string;
   endsAt?: string;
-  reportingCadence?: 'final' | 'monthly';
+  reportingCadence?: 'final' | 'quarterly' | 'monthly';
   events?: FulfillmentEvent[];
 }
 
@@ -94,14 +94,17 @@ function pct(delivered: number, committed: number): number {
 }
 
 function nextReportLine(
-  cadence: 'final' | 'monthly' | undefined,
+  cadence: 'final' | 'quarterly' | 'monthly' | undefined,
   endsAt?: string,
 ): string {
   if (!endsAt) return '';
   const end = new Date(endsAt);
-  if (cadence === 'monthly') {
+  if (cadence === 'monthly' || cadence === 'quarterly') {
     const now = new Date();
-    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const next =
+      cadence === 'monthly'
+        ? new Date(now.getFullYear(), now.getMonth() + 1, 1)
+        : new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3 + 3, 1);
     return next < end
       ? `Next report: ${next.toDateString()}.`
       : `Final report when the campaign ends on ${end.toDateString()}.`;
@@ -229,7 +232,7 @@ export function SponsorCampaignDashboard() {
         {rows.length === 0 ? (
           <Empty>
             This sponsorship covers logo placement only — no counted deliverables. Your logo on
-            the StreetServe landing page is already live.
+            the StreetServes landing page is already live.
           </Empty>
         ) : (
           rows.map((r) => {
@@ -301,7 +304,7 @@ export function SponsorCampaignDashboard() {
           {stats.data.utmCode ? (
             <ReachNote>
               Your tracked link: <code>?utm={stats.data.utmCode}</code> — append it to any URL you
-              share about StreetServe and every signup it brings is credited to you here.
+              share about StreetServes and every signup it brings is credited to you here.
             </ReachNote>
           ) : null}
         </Section>
@@ -589,7 +592,7 @@ const LogWhen = styled.span`
 `;
 const LogProof = styled.a`
   justify-self: end;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
   font-weight: 700;
   text-decoration: underline;
 `;
@@ -661,7 +664,7 @@ const ProfileViewLink = styled.a`
   gap: 4px;
   font-size: 13px;
   font-weight: 700;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
   &:hover {
     text-decoration: underline;
   }
@@ -681,7 +684,7 @@ const ProfilePreview = styled.div`
     color: ${({ theme }) => theme.color.textTertiary};
   }
   a {
-    color: ${({ theme }) => theme.color.accentPrimary};
+    color: ${({ theme }) => theme.color.accentPrimaryText};
     text-decoration: underline;
   }
 `;

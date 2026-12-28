@@ -73,27 +73,27 @@ const RevealRow = styled(Reveal)`
   padding: ${({ theme }) => theme.space[5]}px 20px;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(180px, 1fr);
-  gap: ${({ theme }) => theme.space[5]}px;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  /* Equal columns at every width: the old scrolling row cut its second fact off on a phone. */
+  grid-auto-columns: minmax(0, 1fr);
+  gap: ${({ theme }) => theme.space[3]}px;
   ${({ theme }) => theme.media.sm} {
     padding-left: 32px;
     padding-right: 32px;
-    overflow: visible;
   }
 `;
 
 const Tile = styled(RevealItem)`
   display: grid;
+  align-content: start;
   gap: 4px;
   text-align: center;
 `;
 
 const Value = styled.p`
   font-family: ${({ theme }) => theme.typography.fontDisplay};
-  font-size: 20px;
-  font-weight: 800;
+  font-size: 16px;
+  line-height: 1.2;
+  font-weight: 750;
   letter-spacing: -0.01em;
   ${({ theme }) => theme.media.md} {
     font-size: 24px;

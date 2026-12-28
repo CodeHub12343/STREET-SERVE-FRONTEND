@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ModerationQueuePanel } from '@/features/postcards';
+import { ModerationQueuePanel } from '@/features/postcards/components/ModerationQueuePanel';
 
 export const metadata: Metadata = { title: 'Postcard artwork review' };
 

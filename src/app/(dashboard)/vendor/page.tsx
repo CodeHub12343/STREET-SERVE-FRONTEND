@@ -1,7 +1,9 @@
 'use client';
 
 import styled from 'styled-components';
-import { LiveStatusControl, SetupChecklist, VendorBusinessGate } from '@/features/vendor';
+import { LiveStatusControl } from '@/features/vendor/components/LiveStatusControl';
+import { SetupChecklist } from '@/features/vendor/components/SetupChecklist';
+import { VendorBusinessGate } from '@/features/vendor/components/VendorBusinessGate';
 import { useRequireRole } from '@/lib/auth/guards';
 
 export default function VendorHomePage() {

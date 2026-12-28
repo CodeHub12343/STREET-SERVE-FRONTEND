@@ -9,7 +9,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import styled from 'styled-components';
-import { Check } from 'lucide-react';
+import { Check, Lock } from 'lucide-react';
 import { ProgressRail } from '@/components/primitives/ProgressRail';
 import { Countdown } from '@/components/primitives/Countdown';
 import { Button } from '@/components/primitives/Button';
@@ -111,7 +111,7 @@ export function QueueStatus({ ownerId }: { ownerId: string }) {
         </Position>
         <ProgressRail total={m.position + m.nowServing} position={m.position} served={m.nowServing} />
         <Locked>
-          🔒 {m.discountPercent}% off — <b>locked at join</b>
+          <Lock size={13} aria-hidden /> {m.discountPercent}% off — <b>locked at join</b>
         </Locked>
         <Serving>{m.aheadCount === 1 ? '1 person ahead of you' : `${m.aheadCount} people ahead of you`}</Serving>
         {m.holdDeadline ? (
@@ -180,6 +180,9 @@ const Position = styled.div`
   }
 `;
 const Locked = styled.p`
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 15px;
   b {
     color: ${({ theme }) => theme.color.statusDiscount};

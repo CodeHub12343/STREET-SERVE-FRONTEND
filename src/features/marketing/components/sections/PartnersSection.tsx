@@ -72,7 +72,7 @@ export function PartnersSection() {
   const sponsors = data ?? [];
 
   return (
-    <SectionShell id="partners" eyebrow={partners.eyebrow} title={partners.title} align="center">
+    <SectionShell id="partners" title={partners.title} width="narrow">
       <Reveal>
         <LogoRow ref={row}>
           {sponsors.length === 0 ? (
@@ -126,19 +126,17 @@ const LogoMark = styled.div`
 const LogoRow = styled.div`
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: ${({ theme }) => theme.space[5]}px;
+  gap: ${({ theme }) => theme.space[4]}px;
 `;
 
 const Lockup = styled.div`
   display: grid;
   gap: 4px;
-  max-width: 340px;
-  padding: ${({ theme }) => theme.space[5]}px ${({ theme }) => theme.space[6]}px;
+  flex: 1 1 240px;
+  padding: ${({ theme }) => theme.space[5]}px;
   border-radius: ${({ theme }) => theme.radius.card}px;
-  border: 1px solid ${({ theme }) => theme.color.line};
-  background: ${({ theme }) => theme.color.surfaceRaised};
-  text-align: center;
+  /* Dashed, like a painted parking bay: a space someone can still take. */
+  border: 3px dashed ${({ theme }) => theme.color.textTertiary};
 `;
 
 const LockupName = styled.p`
@@ -155,8 +153,7 @@ const LockupRole = styled.p`
 
 const CtaRow = styled.div`
   display: flex;
-  justify-content: center;
-  margin-top: ${({ theme }) => theme.space[6]}px;
+  margin-top: ${({ theme }) => theme.space[5]}px;
 `;
 
 /* Now a route (`/sponsor`), not a `mailto:` — so it must route rather than reload the app. */

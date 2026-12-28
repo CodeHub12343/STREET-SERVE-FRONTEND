@@ -1,6 +1,7 @@
 'use client';
 
-import { MenuManager, VendorBusinessGate } from '@/features/vendor';
+import { MenuManager } from '@/features/vendor/components/MenuManager';
+import { VendorBusinessGate } from '@/features/vendor/components/VendorBusinessGate';
 import { useRequireRole } from '@/lib/auth/guards';
 
 export default function VendorMenuPage() {

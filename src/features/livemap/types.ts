@@ -6,12 +6,15 @@
 import type { LngLat } from '@/types';
 import type { PinStatus } from '@/components/map/MapPin';
 import type { BusinessModule } from '@/features/business/hooks/useBusinessModules';
+import type { CategoryVisual } from '@/lib/map/categoryVisual';
 
 export interface MapPinData {
   sessionId: string;
   businessId: string;
   name: string;
   category: string;
+  /** Category glyph + hue served with the pin (master spec §5.3). Absent → the store glyph. */
+  visual?: CategoryVisual;
   logoUrl?: string;
   lngLat: LngLat;
   status: PinStatus;

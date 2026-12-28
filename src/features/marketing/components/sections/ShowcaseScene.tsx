@@ -7,6 +7,7 @@
  * fallback / reduced motion) renders the same state as a still. Beats are cumulative going
  * forward; scrolling back simply lowers `beat` and elements retire the same way they arrived.
  */
+import { Icon as Glyph } from '@/components/primitives/Icon';
 import styled, { css } from 'styled-components';
 import { glass } from '../../mk';
 
@@ -28,7 +29,9 @@ export function ShowcaseScene({ beat, animated = true }: ShowcaseSceneProps) {
 
       {/* Vendor pin — drops in on beat 1. */}
       <Pin data-on={beat >= 1} style={{ left: '34%', top: '58%' }}>
-        <PinFace>🌮</PinFace>
+        <PinFace>
+          <Glyph name="truck" size={20} />
+        </PinFace>
       </Pin>
       <Chip data-on={beat >= 1} style={{ left: '34%', top: '44%' }}>
         Tacos El Rey · Live
@@ -37,7 +40,7 @@ export function ShowcaseScene({ beat, animated = true }: ShowcaseSceneProps) {
       {/* Customer + wave (beat 2). */}
       <CustomerDot data-on={beat >= 2} style={{ left: '72%', top: '72%' }} />
       <Chip data-on={beat >= 2} style={{ left: '72%', top: '82%' }}>
-        👋 Maria waved
+        Maria waved
       </Chip>
       <Chip data-on={beat >= 2} $accent style={{ left: '48%', top: '52%' }}>
         ETA 4 min
@@ -94,7 +97,7 @@ const Panel = styled.div<{ $animated: boolean }>`
   border: 1px solid ${({ theme }) => theme.color.line};
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'radial-gradient(110% 90% at 60% 20%, #171B26 0%, #101218 60%, #0E0F12 100%)'
+      ? 'radial-gradient(110% 90% at 60% 20%, #1E2A44 0%, #162033 60%, #111827 100%)'
       : 'radial-gradient(110% 90% at 60% 20%, #EEF1F6 0%, #F6F6F4 60%, #FAFAF9 100%)'};
   ${({ $animated }) =>
     !$animated &&
@@ -174,8 +177,7 @@ const Pin = styled.div`
 `;
 
 const PinFace = styled.span`
-  font-size: 20px;
-  line-height: 1;
+  display: inline-flex;
 `;
 
 const Chip = styled.span<{ $accent?: boolean; $discount?: boolean }>`

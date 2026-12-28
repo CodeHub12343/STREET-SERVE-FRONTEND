@@ -57,7 +57,7 @@ export function TaxStatement() {
           {data.salesTaxCollectedByPlatformCents > 0 ? (
             <Banner tone="info" title="Sales tax was handled for you">
               {formatCents(data.salesTaxCollectedByPlatformCents)} of sales tax was collected from
-              customers and paid to the state by StreetServe as marketplace facilitator. It is not
+              customers and paid to the state by StreetServes as marketplace facilitator. It is not
               your income and you don’t owe it — it’s shown here so your books reconcile.
             </Banner>
           ) : null}

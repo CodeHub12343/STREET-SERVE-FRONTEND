@@ -49,7 +49,7 @@ export default function ProfilePage() {
             <Skeleton $w="160px" $h="28px" />
           ) : (
             <Hello>
-              Hello, {firstName ?? 'there'} <span aria-hidden>👋</span>
+              Hello, {firstName ?? 'there'}
             </Hello>
           )}
           <StatusChip status="parked" label={`${TIER_LABEL[tier ?? 'tier0']} verification`} size="sm" />

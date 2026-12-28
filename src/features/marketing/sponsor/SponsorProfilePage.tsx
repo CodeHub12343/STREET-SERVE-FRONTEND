@@ -34,7 +34,7 @@ interface PublicProfile {
 }
 
 const PROGRAM_LABEL: Record<string, string> = {
-  platform: 'StreetServe platform sponsor',
+  platform: 'StreetServes platform sponsor',
   ice_cream_giveaway: 'Great Ice Cream Giveaway sponsor',
 };
 
@@ -96,7 +96,7 @@ export function SponsorProfilePage({ slug }: { slug: string }) {
           <TierBadge>{data.tier.toUpperCase()}</TierBadge>
           <ProgramLine>
             <Megaphone size={14} aria-hidden />
-            {PROGRAM_LABEL[data.program] ?? 'StreetServe sponsor'}
+            {PROGRAM_LABEL[data.program] ?? 'StreetServes sponsor'}
           </ProgramLine>
         </HeadMeta>
       </Head>
@@ -117,7 +117,7 @@ export function SponsorProfilePage({ slug }: { slug: string }) {
       ) : null}
 
       <Attribution>
-        Thank you to {data.name} for supporting StreetServe. Signups that come through this
+        Thank you to {data.name} for supporting StreetServes. Signups that come through this
         sponsor&apos;s links help keep the live map free for customers.
       </Attribution>
     </Page>

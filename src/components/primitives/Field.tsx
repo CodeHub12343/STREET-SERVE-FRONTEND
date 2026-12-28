@@ -58,7 +58,7 @@ const Label = styled.label`
   color: ${({ theme }) => theme.color.textPrimary};
 `;
 const Req = styled.span`
-  color: ${({ theme }) => theme.color.statusDanger};
+  color: ${({ theme }) => theme.color.statusDangerText};
 `;
 const Hint = styled.p`
   font-size: 12px;
@@ -69,7 +69,7 @@ const ErrorText = styled.p`
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: ${({ theme }) => theme.color.statusDanger};
+  color: ${({ theme }) => theme.color.statusDangerText};
 `;
 
 /** Shared control styling used by Input/TextArea/Select. */

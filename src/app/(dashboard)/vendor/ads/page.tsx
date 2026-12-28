@@ -1,7 +1,7 @@
 'use client';
 
 import { AdsDashboard } from '@/features/ads';
-import { VendorBusinessGate } from '@/features/vendor';
+import { VendorBusinessGate } from '@/features/vendor/components/VendorBusinessGate';
 import { useRequireAnyRole } from '@/lib/auth/guards';
 
 /**

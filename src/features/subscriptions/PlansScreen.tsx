@@ -53,7 +53,7 @@ export function PlansScreen({ businessId }: { businessId?: string }) {
   return (
     <TabPage title="Upgrade" backHref="/vendor" backLabel="Back to dashboard">
       <Intro>
-        <Sparkles size={18} aria-hidden /> Grow faster with a StreetServe plan.
+        <Sparkles size={18} aria-hidden /> Grow faster with a StreetServes plan.
       </Intro>
       {isLoading || !plans ? (
         <List>

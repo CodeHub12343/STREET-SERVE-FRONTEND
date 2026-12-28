@@ -1,20 +1,20 @@
 /**
  * PWA web manifest (PWA_IMPLEMENTATION.md §2). Served at /manifest.webmanifest. Dark theme by
- * default (docs/06 §2.7). Icons use the StreetServe brand mark.
+ * default (docs/06 §2.7). Icons use the StreetServes brand mark.
  */
 import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'StreetServe',
-    short_name: 'StreetServe',
+    name: 'StreetServes',
+    short_name: 'StreetServes',
     description:
       'The real-time marketplace connecting mobile vendors, street sellers, and communities.',
     start_url: '/map?source=pwa',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#0E0F12',
-    theme_color: '#0E0F12',
+    background_color: '#111827',
+    theme_color: '#111827',
     categories: ['shopping', 'food', 'business'],
     icons: [
       /**

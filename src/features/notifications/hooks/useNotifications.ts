@@ -11,7 +11,8 @@ import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { keys } from '@/lib/query/keys';
 import { isMapDemo } from '@/lib/env';
-import { NOTIFICATION_CATEGORIES, demoNotifications, type DemoNotification, type NotificationCategory } from '@/lib/demo';
+import { demoNotifications, type DemoNotification } from '@/lib/demo';
+import { NOTIFICATION_CATEGORIES, type NotificationCategory } from '../categories';
 
 export type AppNotification = DemoNotification;
 export type { NotificationCategory };

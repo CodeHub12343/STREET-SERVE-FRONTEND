@@ -19,6 +19,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { Skeleton } from '@/components/feedback/Skeleton';
 import { ShelterConsole } from '@/features/shelter';
 import { useMyShelter } from '@/features/shelter/hooks/useShelter';
+import { House as HouseIcon } from 'lucide-react';
 
 function Console() {
   const params = useSearchParams();
@@ -31,9 +32,9 @@ function Console() {
   if (!data) {
     return (
       <EmptyState
-        icon="🏠"
+        icon={<HouseIcon size={28} strokeWidth={1.75} />}
         title="No shelter linked to this account"
-        description="Ask a StreetServe admin to register your organisation as a partner."
+        description="Ask a StreetServes admin to register your organisation as a partner."
       />
     );
   }
@@ -47,7 +48,7 @@ function Console() {
       {data.status === 'suspended' ? (
         <Banner tone="warning" title="This partnership is suspended">
           You can still hand over money you are holding, but you cannot enrol new residents. Contact
-          StreetServe to resolve it.
+          StreetServes to resolve it.
         </Banner>
       ) : null}
       {/*

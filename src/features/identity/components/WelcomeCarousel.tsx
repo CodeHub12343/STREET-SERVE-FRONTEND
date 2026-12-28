@@ -107,7 +107,7 @@ const IconWrap = styled.div`
   height: 84px;
   margin: 0 auto;
   border-radius: ${({ theme }) => theme.radius.card}px;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
   background: ${({ theme }) =>
     `color-mix(in srgb, ${theme.color.accentPrimary} 14%, transparent)`};
 `;

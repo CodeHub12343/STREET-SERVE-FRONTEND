@@ -10,7 +10,10 @@ import { endpoints } from '@/lib/api/endpoints';
 
 export interface PresignResponse {
   uploadUrl: string;
-  fileKey: string;
+  /** What the backend actually returns (storage `createUploadUrl` → `{ key, uploadUrl, publicUrl }`). */
+  key?: string;
+  /** Older name some callers expected; the backend never sent it, so `key` is read first. */
+  fileKey?: string;
   publicUrl?: string;
 }
 
@@ -21,7 +24,8 @@ export type UploadPurpose =
   | 'menu-item'
   | 'condition'
   | 'evidence'
-  | 'license';
+  | 'license'
+  | 'promotion';
 
 /**
  * The backend's storage `purpose` vocabulary (see storage.routes.ts UploadUrlBody). It differs
@@ -36,6 +40,7 @@ const PURPOSE_MAP: Record<UploadPurpose, string> = {
   condition: 'condition_photo',
   evidence: 'dispute_evidence',
   license: 'proof',
+  promotion: 'promotion_media',
 };
 
 const MAX_BYTES = 8 * 1024 * 1024; // 8MB
@@ -83,5 +88,6 @@ export async function uploadImage(
   }
   if (!put.ok) throw new Error('Upload failed. Please try again.');
 
-  return { fileKey: presign.fileKey, url: presign.publicUrl ?? presign.fileKey };
+  const fileKey = presign.key ?? presign.fileKey ?? '';
+  return { fileKey, url: presign.publicUrl ?? fileKey };
 }

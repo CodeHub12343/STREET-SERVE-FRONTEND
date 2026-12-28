@@ -3,7 +3,7 @@
 /**
  * ═══ Buy a sponsorship. ═══
  *
- * Until now a sponsor could not sponsor StreetServe at all: the whole feature was admin
+ * Until now a sponsor could not sponsor StreetServes at all: the whole feature was admin
  * record-keeping for a deal closed by email, and the landing page's "Partner with us" CTA was a
  * `mailto:`. This is the first surface where someone can actually become a sponsor.
  *
@@ -25,6 +25,7 @@
  * them to sign-up and back here instead.
  */
 import { useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useMutation } from '@tanstack/react-query';
@@ -44,14 +45,14 @@ import { newIdempotencyKey } from '@/lib/idempotency';
 import { uploadImage } from '@/lib/upload';
 import { useAuthCompat } from '@/lib/auth/useAuthCompat';
 import { isAuthConfigured, isMapDemo } from '@/lib/env';
-import { giveawayProgram, sponsorshipTiers } from '../content';
+import { checkoutTiers, type SponsorCatalogue } from './catalogue';
 
 type SponsorProgram = 'platform' | 'ice_cream_giveaway';
 
 interface Tier {
   slug: string;
   name: string;
-  /** Platform tiers price per month; giveaway tiers quote a one-time `priceCents`. */
+  /** Both programs quote a one-time `priceCents` for a fixed term; `monthlyCents` is legacy. */
   monthlyCents?: number;
   priceCents?: number;
   /** Only present on giveaway tiers; `false` means Contact-us only, not purchasable here. */
@@ -64,6 +65,15 @@ interface RateCard {
   tiers: Tier[];
   termMonths: number[];
 }
+/** What the payment buys, frozen on the sponsorship record at purchase (the receipt). */
+export interface Deliverables {
+  rateCardVersion: string;
+  tierName: string;
+  committed: { shoutouts: number; promotionalVideos: number; postcards: number; spotlightVideos: number };
+  reportingCadence: 'final' | 'quarterly' | 'monthly';
+  rateCardCents: number | null;
+  included: string[];
+}
 interface PurchaseResult {
   id: string;
   name: string;
@@ -71,6 +81,7 @@ interface PurchaseResult {
   termMonths: number;
   clientSecret: string | null;
   status: 'pending_payment';
+  deliverables?: Deliverables | null;
 }
 
 export interface SponsorCheckoutProps {
@@ -78,9 +89,27 @@ export interface SponsorCheckoutProps {
   program?: SponsorProgram;
   /** Where sign-up returns to, so a sponsor lands back on the page they were paying from. */
   returnTo?: string;
+  /**
+   * The server-rendered rate card the page already shows. Used to draw the tiers immediately and
+   * as the fallback when the live checkout call fails — never a local copy of the prices.
+   */
+  catalogue?: SponsorCatalogue | null;
 }
 
-export function SponsorCheckout({ program = 'platform', returnTo = '/sponsor' }: SponsorCheckoutProps = {}) {
+/** The price suffix: a fixed-term package names its period; the legacy monthly card says "/month". */
+function periodLabel(card: RateCard): string {
+  if (card.priceMode === 'monthly') return '/month';
+  const months = card.termMonths[0] ?? 0;
+  if (months === 12) return ' / year';
+  if (months === 3) return ' / 90 days';
+  return ` / ${months} months`;
+}
+
+export function SponsorCheckout({
+  program = 'platform',
+  returnTo = '/sponsor',
+  catalogue = null,
+}: SponsorCheckoutProps = {}) {
   const { show } = useToast();
   const router = useRouter();
   /**
@@ -93,42 +122,17 @@ export function SponsorCheckout({ program = 'platform', returnTo = '/sponsor' }:
   const mustSignIn = isAuthConfigured && isLoaded && !isSignedIn;
 
   /**
-   * Fallback rate card built from the same static content the page already renders. Used when
-   * the backend is unreachable (dev with no API running) or when demo mode is on. The page is
-   * marketing material — a sponsor who lands here on a demo link shouldn't see "Couldn't load
-   * sponsorship options" and bounce; they should see the tiers and be told the purchase step
-   * needs a live backend.
+   * Fallback rate card: the catalogue the page rendered on the server, filtered to the self-serve
+   * tiers exactly as the backend checkout scope is. Used when demo mode is on or the live call
+   * fails, so a sponsor still sees the packages and is told the payment step is unavailable. With
+   * no catalogue either, the tier list is empty and the page's own notice explains why.
    */
-  const staticRateCard: RateCard =
-    program === 'ice_cream_giveaway'
-      ? {
-          program,
-          priceMode: 'one_time',
-          termMonths: [3],
-          tiers: giveawayProgram.packages
-            /** The landing page shows all four cards (incl. Diamond with its Contact-us CTA),
-             *  but the checkout rate card is self-serve only — see the backend `listTiers`. */
-            .filter((p) => !('contactOnly' in p && p.contactOnly))
-            .map((p) => ({
-              slug: p.slug,
-              name: p.name,
-              priceCents: p.priceCents,
-              selfServe: true,
-              blurb: p.pitch,
-            })),
-        }
-      : {
-          program: 'platform',
-          priceMode: 'monthly',
-          termMonths: [1, 3, 6, 12],
-          tiers: sponsorshipTiers.tiers.map((t) => ({
-            slug: t.slug,
-            name: t.name,
-            /** `priceAnnual` on the landing content is in DOLLARS; the API uses cents/month. */
-            monthlyCents: Math.round((t.priceAnnual * 100) / 12),
-            blurb: t.kicker,
-          })),
-        };
+  const staticRateCard: RateCard = {
+    program,
+    priceMode: 'one_time',
+    termMonths: catalogue?.termMonths ?? [program === 'ice_cream_giveaway' ? 3 : 12],
+    tiers: checkoutTiers(catalogue),
+  };
 
   const { data: apiRateCard, isLoading, isError } = useQuery<RateCard>({
     queryKey: ['sponsor', 'tiers', program],
@@ -254,6 +258,7 @@ export function SponsorCheckout({ program = 'platform', returnTo = '/sponsor' }:
           {awaitingPay.name} · {awaitingPay.termMonths}{' '}
           {awaitingPay.termMonths === 1 ? 'month' : 'months'}
         </Lede>
+        {awaitingPay.deliverables ? <SponsorReceipt d={awaitingPay.deliverables} /> : null}
         <PaymentSheet
           clientSecret={awaitingPay.clientSecret ?? 'demo'}
           amountCents={awaitingPay.amountCents}
@@ -291,7 +296,7 @@ export function SponsorCheckout({ program = 'platform', returnTo = '/sponsor' }:
             </TierHead>
             <TierPrice className="tnum">
               {formatCents(data.priceMode === 'one_time' ? (t.priceCents ?? 0) : (t.monthlyCents ?? 0))}
-              <small>{data.priceMode === 'one_time' ? ' / 90 days' : '/month'}</small>
+              <small>{periodLabel(data)}</small>
             </TierPrice>
             <TierBlurb>{t.blurb}</TierBlurb>
           </TierCard>
@@ -423,8 +428,8 @@ export function SponsorCheckout({ program = 'platform', returnTo = '/sponsor' }:
         <ShieldCheck size={16} aria-hidden />
         <span>
           Every logo is checked by a person before it goes live, so it won’t appear the moment you
-          pay. If we can’t run it, you’re refunded in full. One payment for the term you choose —
-          there’s no recurring charge and it doesn’t auto-renew.
+          pay. If we can’t run it, you’re refunded in full. One payment covers the package’s whole
+          term — there’s no recurring charge and it doesn’t auto-renew.
         </span>
       </Reassure>
 
@@ -446,6 +451,13 @@ export function SponsorCheckout({ program = 'platform', returnTo = '/sponsor' }:
             : "Our checkout is temporarily unavailable, so we can't take a payment right now. The tiers you see are current — please try again in a moment, or contact us to arrange the sponsorship manually."}
         </SignInNote>
       ) : null}
+
+      <PolicyNote>
+        Paying also means you agree to the StreetServes{' '}
+        <Link href="/terms">Terms of Service</Link> and have read the{' '}
+        <Link href="/privacy">Privacy Policy</Link>. The sponsorship agreement above governs the
+        sponsorship itself.
+      </PolicyNote>
 
       <Button
         fullWidth
@@ -528,9 +540,92 @@ export function SponsorCheckout({ program = 'platform', returnTo = '/sponsor' }:
   );
 }
 
+/**
+ * The receipt: what this payment buys, as the server froze it on the sponsorship record. The
+ * agreement promises the deliverables "shown on the rate card at the moment of purchase and
+ * recorded on your receipt" — this is that record, shown before the card is charged.
+ */
+export function SponsorReceipt({ d }: { d: Deliverables }) {
+  const n = (v: number) => v.toLocaleString('en-US');
+  const counted = [
+    { label: 'shout-outs', v: d.committed.shoutouts },
+    { label: 'promotional videos', v: d.committed.promotionalVideos },
+    { label: 'printed postcards', v: d.committed.postcards },
+    { label: 'sponsor spotlight videos', v: d.committed.spotlightVideos },
+  ].filter((x) => x.v > 0);
+  const cadence =
+    d.reportingCadence === 'monthly'
+      ? 'Monthly reporting'
+      : d.reportingCadence === 'quarterly'
+        ? 'Quarterly reporting'
+        : 'A final campaign report';
+  return (
+    <ReceiptBox aria-label="What this payment includes">
+      <ReceiptTitle>Your {d.tierName} package includes</ReceiptTitle>
+      <ul>
+        {counted.map((c) => (
+          <li key={c.label}>
+            <span className="tnum">{n(c.v)}</span> {c.label}
+          </li>
+        ))}
+        {d.included.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+        <li>{cadence}</li>
+      </ul>
+      <ReceiptFoot>
+        {d.rateCardCents !== null
+          ? `Proposed rate-card value $${n(d.rateCardCents / 100)} · `
+          : ''}
+        Rate card {d.rateCardVersion}. This is recorded on your sponsorship and is what we deliver
+        against.
+      </ReceiptFoot>
+    </ReceiptBox>
+  );
+}
+
+const ReceiptBox = styled.section`
+  display: grid;
+  gap: ${({ theme }) => theme.space[2]}px;
+  padding: ${({ theme }) => theme.space[4]}px;
+  border-radius: ${({ theme }) => theme.radius.card}px;
+  border: 1px solid ${({ theme }) => theme.color.line};
+  background: ${({ theme }) => theme.color.surfaceRaised};
+
+  ul {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 4px;
+    color: ${({ theme }) => theme.color.textSecondary};
+    font-size: 14px;
+  }
+`;
+const ReceiptTitle = styled.h2`
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+`;
+const ReceiptFoot = styled.p`
+  margin: 0;
+  font-size: 12px;
+  color: ${({ theme }) => theme.color.textTertiary};
+`;
+
 const Wrap = styled.div`
   display: grid;
   gap: ${({ theme }) => theme.space[4]}px;
+`;
+
+const PolicyNote = styled.p`
+  font-size: 12px;
+  line-height: 1.55;
+  color: ${({ theme }) => theme.color.textTertiary};
+  a {
+    color: ${({ theme }) => theme.color.accentSecondary};
+    font-weight: 650;
+    text-decoration: underline;
+  }
 `;
 
 const SignInNote = styled.p`
@@ -576,7 +671,7 @@ const TierHead = styled.div`
   justify-content: space-between;
   gap: ${({ theme }) => theme.space[2]}px;
   svg {
-    color: ${({ theme }) => theme.color.accentPrimary};
+    color: ${({ theme }) => theme.color.accentPrimaryText};
   }
 `;
 const TierName = styled.p`

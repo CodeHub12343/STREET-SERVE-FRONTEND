@@ -17,6 +17,7 @@ import { formatCents } from '@/lib/money';
 import { formatDateTime } from '@/lib/format';
 import { type HistoryKind } from '@/lib/demo';
 import { useOrderHistory } from '../hooks/useOrders';
+import { Receipt as ReceiptIcon } from 'lucide-react';
 
 const FILTERS: { value: HistoryKind | 'all'; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -47,7 +48,7 @@ export function OrdersHistory() {
       {isLoading ? (
         <List><Skeleton $h="64px" $radius={16} /><Skeleton $h="64px" $radius={16} /></List>
       ) : filtered.length === 0 ? (
-        <EmptyState icon="🧾" title="Nothing here yet" description="Your orders, wave-downs, and bookings will show up here." />
+        <EmptyState icon={<ReceiptIcon size={28} strokeWidth={1.75} />} title="Nothing here yet" description="Your orders, wave-downs, and bookings will show up here." />
       ) : (
         <List>
           {filtered.map((i) => (

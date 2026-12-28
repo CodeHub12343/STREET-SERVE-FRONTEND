@@ -9,7 +9,7 @@ import styled from 'styled-components';
 import { ConversationView } from '@/components/layout/ConversationView';
 import { Chip } from '@/components/primitives/Chip';
 import { TabPage } from '@/components/layout/TabPage';
-import { COACHING_OBJECTIONS } from '@/lib/demo';
+import { COACHING_OBJECTIONS } from '../coachingObjections';
 
 export function SalesCoaching() {
   const [picked, setPicked] = useState<{ label: string; response: string }[]>([]);

@@ -321,7 +321,7 @@ export function VendorRegister() {
       {step === 4 ? (
         <Wrap>
           <Banner tone="info" title="Payouts via Stripe">
-            We use Stripe Connect for secure payouts — StreetServe never sees your bank details.
+            We use Stripe Connect for secure payouts — StreetServes never sees your bank details.
             You’ll finish on Stripe’s own hosted page and come straight back.
           </Banner>
           <Hint>

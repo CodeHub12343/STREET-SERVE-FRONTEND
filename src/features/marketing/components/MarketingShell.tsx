@@ -22,6 +22,13 @@ export function MarketingShell({ children }: { children: ReactNode }) {
 
   return (
     <ConversionProvider>
+      {/*
+        Paints the page in the marketing theme from the first byte. The root GlobalStyle paints the
+        body in whichever theme the root provider resolved, which on the server is the app default
+        (dark); without this surface a light marketing page would sit on a dark body until mount.
+        It spans the whole page, so the sticky nav inside it still sticks to the viewport.
+      */}
+      <Surface>
       <SkipLink href="#hero-content">Skip to content</SkipLink>
       {/* Banner scrolls away; the nav bar is sticky. The nav must NOT share a wrapper with the
           banner — position:sticky unsticks at its parent's bottom edge. */}
@@ -32,9 +39,16 @@ export function MarketingShell({ children }: { children: ReactNode }) {
       <main id="main">{children}</main>
       <MarketingFooter />
       <StickyMobileCta />
+      </Surface>
     </ConversionProvider>
   );
 }
+
+const Surface = styled.div`
+  min-height: 100dvh;
+  background: ${({ theme }) => theme.color.surfaceBase};
+  color: ${({ theme }) => theme.color.textPrimary};
+`;
 
 const SkipLink = styled.a`
   position: fixed;

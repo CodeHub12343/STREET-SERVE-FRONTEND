@@ -2,7 +2,7 @@
 
 /**
  * FAQ (Section Breakdown §11) — controlled disclosure accordion: button + aria-expanded +
- * region semantics, one open at a time, chevron rotates 200ms, panel height animates 250ms
+ * region semantics, one open at a time, plus turns to a minus, panel height animates 250ms
  * decelerate (duration 0 under reduced motion) — animation spec §6. Deep links (#faq-{slug})
  * auto-open their item. The FAQPage JSON-LD is emitted server-side from the same content.
  */
@@ -28,7 +28,7 @@ export function FaqSection() {
   }, []);
 
   return (
-    <SectionShell id="faq" eyebrow={faq.eyebrow} title={faq.title} width="narrow" align="center">
+    <SectionShell id="faq" title={faq.title} width="narrow" raised>
       <Reveal>
         <List>
           {faq.items.map((item) => {
@@ -46,9 +46,7 @@ export function FaqSection() {
                   }}
                 >
                   <span>{item.q}</span>
-                  <Chevron aria-hidden $open={expanded}>
-                    ▾
-                  </Chevron>
+                  <Toggle aria-hidden $open={expanded} />
                 </QuestionButton>
                 <AnimatePresence initial={false}>
                   {expanded && (
@@ -79,43 +77,58 @@ export function FaqSection() {
 }
 
 const List = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.space[3]}px;
   text-align: left;
+  border-bottom: 2px solid ${({ theme }) => theme.color.textPrimary};
 `;
 
 const Item = styled.div`
-  border: 1px solid ${({ theme }) => theme.color.line};
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  background: ${({ theme }) => theme.color.surfaceRaised};
+  border-top: 2px solid ${({ theme }) => theme.color.textPrimary};
   scroll-margin-top: 88px;
 `;
 
 const QuestionButton = styled.button`
   width: 100%;
+  min-height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: ${({ theme }) => theme.space[4]}px;
-  padding: ${({ theme }) => theme.space[4]}px ${({ theme }) => theme.space[5]}px;
-  font-weight: 700;
-  font-size: 16px;
+  padding: ${({ theme }) => theme.space[4]}px 0;
+  font-weight: 750;
+  font-size: 18px;
+  line-height: 1.25;
   text-align: left;
   cursor: pointer;
   border: none;
   background: transparent;
-  border-radius: ${({ theme }) => theme.radius.card}px;
 `;
 
-const Chevron = styled.span<{ $open: boolean }>`
-  color: ${({ theme }) => theme.color.textSecondary};
-  transition: transform ${({ theme }) => theme.motion.standard}ms;
-  transform: rotate(${({ $open }) => ($open ? 180 : 0)}deg);
+/** A plus that turns into a minus. */
+const Toggle = styled.span<{ $open: boolean }>`
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: ${({ theme, $open }) => ($open ? theme.color.accentPrimary : theme.color.textPrimary)};
+  color: ${({ theme, $open }) => ($open ? '#fff' : theme.color.surfaceRaised)};
+  transition: background ${({ theme }) => theme.motion.standard}ms;
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 15.5px 9px;
+    background: currentColor;
+    transition: transform 300ms ${({ theme }) => theme.motion.easeOut};
+  }
+  &::after {
+    transform: rotate(${({ $open }) => ($open ? 0 : 90)}deg);
+  }
 `;
 
 const Answer = styled.p`
-  padding: 0 ${({ theme }) => theme.space[5]}px ${({ theme }) => theme.space[5]}px;
-  font-size: 15px;
+  padding: 0 48px ${({ theme }) => theme.space[5]}px 0;
+  font-size: 16px;
   line-height: 1.55;
   color: ${({ theme }) => theme.color.textSecondary};
 `;

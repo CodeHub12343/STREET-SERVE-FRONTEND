@@ -125,5 +125,5 @@ const Option = styled.button<{ $active: boolean }>`
 const Icon = styled.span`
   display: inline-flex;
   flex: none;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
 `;

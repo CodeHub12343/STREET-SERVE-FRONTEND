@@ -27,6 +27,7 @@ import { PayItForwardItemPicker } from '@/features/payforward/components/PayItFo
 import { computeBreakdown } from '../breakdown';
 import { useCreateTransaction, useOrderQuote } from '../hooks/useOrders';
 import type { OrderContext } from '../types';
+import { Moon as MoonIcon, UtensilsCrossed as UtensilsCrossedIcon } from 'lucide-react';
 
 export function OrderReview({ businessId, context }: { businessId: string; context: OrderContext }) {
   const router = useRouter();
@@ -102,7 +103,7 @@ export function OrderReview({ businessId, context }: { businessId: string; conte
         }
       >
         <EmptyState
-          icon="🌙"
+          icon={<MoonIcon size={28} strokeWidth={1.75} />}
           title={`${biz.name} isn’t open for orders right now`}
           description="They’re not live for pickup at the moment. Follow them to get a heads-up the next time they’re nearby and open."
         />
@@ -178,7 +179,7 @@ export function OrderReview({ businessId, context }: { businessId: string; conte
       {isLoading ? (
         <Skeleton $h="120px" $radius={16} />
       ) : menu.length === 0 ? (
-        <EmptyState icon="🍽️" title="Menu coming soon" description="This business hasn’t posted a menu yet." />
+        <EmptyState icon={<UtensilsCrossedIcon size={28} strokeWidth={1.75} />} title="Menu coming soon" description="This business hasn’t posted a menu yet." />
       ) : (
         <Items>
           {menu.map((item) => (

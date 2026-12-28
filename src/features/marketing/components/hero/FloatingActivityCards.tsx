@@ -6,6 +6,7 @@
  * a live region firing every few seconds would be hostile — a11y spec §5). Max 2 concurrent is
  * guaranteed by the director's schedule and asserted in its tests.
  */
+import { Icon as Glyph } from '@/components/primitives/Icon';
 import styled from 'styled-components';
 import { AnimatePresence, m } from 'motion/react';
 import type { CardCue } from '../../sim/scene';
@@ -24,7 +25,9 @@ export function FloatingActivityCards({ cards }: { cards: CardCue[] }) {
             exit={{ opacity: 0, y: 8, transition: { duration: 0.3, ease: [0.4, 0, 1, 1] } }}
           >
             <Card>
-              <Icon>{card.icon}</Icon>
+              <Icon>
+                <Glyph name={card.icon} size={18} />
+              </Icon>
               <Text>{card.text}</Text>
             </Card>
           </m.div>
@@ -61,8 +64,9 @@ const Card = styled.div`
 `;
 
 const Icon = styled.span`
-  font-size: 18px;
-  line-height: 1;
+  display: inline-flex;
+  flex: none;
+  color: ${({ theme }) => theme.color.accentPrimaryText};
 `;
 
 const Text = styled.p`

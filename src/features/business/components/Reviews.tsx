@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { formatRelativeMinutes } from '@/lib/format';
 import { useBusiness, useReviews, useSubmitReview } from '../hooks/useBusiness';
+import { Star as StarIcon } from 'lucide-react';
 
 export function Reviews({ businessId }: { businessId: string }) {
   const router = useRouter();
@@ -74,7 +75,7 @@ export function Reviews({ businessId }: { businessId: string }) {
       {isLoading ? (
         <Skeleton $h="120px" $radius={16} />
       ) : !reviews || reviews.length === 0 ? (
-        <EmptyState icon="⭐" title="No reviews yet" description="Be the first after your visit." />
+        <EmptyState icon={<StarIcon size={28} strokeWidth={1.75} />} title="No reviews yet" description="Be the first after your visit." />
       ) : (
         <List>
           {reviews.map((r) => (

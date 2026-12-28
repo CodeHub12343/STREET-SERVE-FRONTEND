@@ -33,7 +33,7 @@ export function GiftRedemption({ code }: { code: string }) {
     mutationFn: () => (isMapDemo ? Promise.resolve() : api.post(endpoints.giftRedeem(code))),
     onSuccess: () => {
       setRedeemed(true);
-      show('Gift redeemed 🎁', 'success');
+      show('Gift redeemed', 'success');
     },
   });
 

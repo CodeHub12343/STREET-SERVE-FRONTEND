@@ -18,6 +18,7 @@
 import { useEffect, useState } from 'react';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { Button } from '@/components/primitives/Button';
+import { WifiOff as WifiOffIcon } from 'lucide-react';
 
 export default function Offline() {
   const [online, setOnline] = useState(true);
@@ -36,7 +37,7 @@ export default function Offline() {
   return (
     <div style={{ minHeight: '70dvh', display: 'grid', placeItems: 'center' }}>
       <EmptyState
-        icon="📡"
+        icon={<WifiOffIcon size={28} strokeWidth={1.75} />}
         title={online ? "That page didn't load" : "You're offline"}
         description={
           online

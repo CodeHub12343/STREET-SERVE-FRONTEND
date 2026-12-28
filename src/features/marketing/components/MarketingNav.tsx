@@ -12,9 +12,11 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { Icon as Glyph } from '@/components/primitives/Icon';
 import styled, { css } from 'styled-components';
 import { ChevronDown } from 'lucide-react';
 import { Sheet } from '@/components/primitives/Sheet';
+import { ThemeToggle } from '@/components/primitives/ThemeToggle';
 import { useAuthCompat } from '@/lib/auth/useAuthCompat';
 
 
@@ -100,7 +102,7 @@ export function MarketingNav() {
     <>
       <Bar $scrolled={scrolled} $hidden={hidden}>
         <Inner>
-          <Wordmark href="#hero" aria-label="StreetServe — back to top">
+          <Wordmark href="#hero" aria-label="StreetServes — back to top">
             <LogoImg
               src={marketingConfig.logoSrc}
               alt=""
@@ -108,7 +110,7 @@ export function MarketingNav() {
               height={36}
               priority
             />
-            <span>StreetServe</span>
+            <span>StreetServes</span>
           </Wordmark>
 
           <Anchors aria-label="Page sections">
@@ -176,6 +178,7 @@ export function MarketingNav() {
           </Anchors>
 
           <Actions>
+            <ThemeToggle />
             <SignIn href={marketingConfig.signInHref}>Sign in</SignIn>
             <ConversionCta source="nav" $variant="primary" $size="compact">
               {cta.compact}
@@ -186,7 +189,7 @@ export function MarketingNav() {
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen(true)}
             >
-              <span aria-hidden>☰</span>
+              <Glyph name="menu" size={22} />
             </MenuButton>
           </Actions>
         </Inner>
@@ -301,6 +304,11 @@ const Wordmark = styled(Link)`
   font-weight: 800;
   font-size: 17px;
   letter-spacing: -0.02em;
+  /* At 390px the name ran under the theme toggle. */
+  @media (max-width: 413px) {
+    gap: 7px;
+    font-size: 15px;
+  }
 `;
 
 const LogoImg = styled(Image)`
@@ -356,6 +364,11 @@ const Actions = styled.div`
   display: flex;
   align-items: center;
   gap: ${({ theme }) => theme.space[3]}px;
+  /* The theme toggle is a fourth control in this row; on a 360px phone the default gaps pushed
+     the row 5px past the screen edge (caught by e2e/layout.spec.ts). */
+  @media (max-width: 413px) {
+    gap: ${({ theme }) => theme.space[2]}px;
+  }
 `;
 
 const SignIn = styled(Link)`

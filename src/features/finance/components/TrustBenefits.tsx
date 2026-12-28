@@ -103,7 +103,7 @@ export function TrustBenefits() {
             {/* Say plainly whose money this is. It comes out of the platform's cut, not the hub's. */}
             <BenefitNote>
               {band.feeDiscountBps > 0
-                ? 'Comes off StreetServe’s cut and goes to you — the hub still gets its full share.'
+                ? 'Comes off StreetServes’s cut and goes to you — the hub still gets its full share.'
                 : 'Reach Trusted and we take less of every sale.'}
             </BenefitNote>
           </BenefitBody>

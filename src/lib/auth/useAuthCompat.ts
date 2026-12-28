@@ -10,7 +10,7 @@ import { useAuth as useClerkAuth } from '@clerk/nextjs';
 import { isAuthConfigured } from '@/lib/env';
 
 /**
- * Clerk JWT template used for tokens sent to the StreetServe backend. The backend verifier
+ * Clerk JWT template used for tokens sent to the StreetServes backend. The backend verifier
  * enforces `audience: 'streetserve-api'`, and Clerk's default session token has no `aud` claim,
  * so all tokens bound for the API/socket must be minted from this template. Create a matching
  * template (name + aud = this value) in the Clerk dashboard → JWT Templates.

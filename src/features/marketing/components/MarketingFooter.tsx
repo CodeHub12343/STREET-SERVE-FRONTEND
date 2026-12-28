@@ -28,7 +28,7 @@ export function MarketingFooter() {
         <Brand>
           <BrandMark>
             <LogoImg src={marketingConfig.logoSrc} alt="" width={44} height={44} />
-            <span>StreetServe</span>
+            <span>StreetServes</span>
           </BrandMark>
           <Tagline>{footer.tagline}</Tagline>
         </Brand>

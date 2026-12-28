@@ -12,7 +12,7 @@ import { endpoints } from '@/lib/api/endpoints';
 import { keys } from '@/lib/query/keys';
 import { isMapDemo } from '@/lib/env';
 import {
-  DEMO_PRODUCTS,
+  demoProducts,
   demoFeePreview,
   demoSellerCheckouts,
   demoSellerEarnings,
@@ -20,7 +20,7 @@ import {
 } from '@/lib/demo';
 import type { Checkout, CheckoutStatus, FeePreview, Product, SellerEarnings, Settlement } from '../types';
 
-const toProduct = (p: (typeof DEMO_PRODUCTS)[number]): Product => ({ ...p });
+const toProduct = (p: ReturnType<typeof demoProducts>[number]): Product => ({ ...p });
 
 /** The backend's checkoutView shape (consignment.service.ts) — field names differ from the UI's. */
 interface ApiCheckout {
@@ -79,7 +79,7 @@ export function useProductsNearby(category = 'all') {
     queryKey: keys.productsNearby(category),
     queryFn: () =>
       isMapDemo
-        ? Promise.resolve(DEMO_PRODUCTS.filter((p) => category === 'all' || p.category === category).map(toProduct))
+        ? Promise.resolve(demoProducts().filter((p) => category === 'all' || p.category === category).map(toProduct))
         : // The backend wraps this list as a paginated envelope `{ items, nextCursor }`, not a bare
           // array. Extract `items` (tolerating a bare array too) so callers always get Product[] —
           // otherwise `products.map` blows up the whole route (contract drift, see API reconciliation).

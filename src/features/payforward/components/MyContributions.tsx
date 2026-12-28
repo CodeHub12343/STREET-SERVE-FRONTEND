@@ -28,6 +28,7 @@ import { useToast } from '@/components/feedback/ToastProvider';
 import { AppApiError } from '@/lib/api/errors';
 import { useMyContributions, useRefundContribution } from '../hooks/usePayForward';
 import type { MyContribution } from '../types';
+import { Handshake as HandshakeIcon } from 'lucide-react';
 
 /**
  * What a gift is currently doing, in the giver's language.
@@ -94,7 +95,7 @@ export function MyContributions() {
         <ErrorState title="Couldn’t load your gifts" onRetry={() => void refetch()} />
       ) : data.length === 0 ? (
         <EmptyState
-          icon="🤝"
+          icon={<HandshakeIcon size={28} strokeWidth={1.75} />}
           title="You haven’t paid it forward yet"
           description="When you give to a business’s community fund, your gifts show up here — including what’s still waiting for someone."
         />

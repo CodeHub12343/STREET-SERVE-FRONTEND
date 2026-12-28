@@ -209,7 +209,7 @@ const UpgradeLink = styled(Link)`
   display: inline-block;
   margin-top: ${({ theme }) => theme.space[2]}px;
   font-weight: 700;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
 `;
 const Result = styled.div`
   display: grid;
@@ -334,6 +334,6 @@ const Track = styled.div`
     color: ${({ theme }) => theme.color.textPrimary};
   }
   svg {
-    color: ${({ theme }) => theme.color.accentPrimary};
+    color: ${({ theme }) => theme.color.accentPrimaryText};
   }
 `;

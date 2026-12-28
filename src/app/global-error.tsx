@@ -13,13 +13,13 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
           minHeight: '100dvh',
           display: 'grid',
           placeItems: 'center',
-          background: '#0E0F12',
+          background: '#111827',
           color: '#F4F4F5',
           fontFamily: 'ui-sans-serif, system-ui, sans-serif',
         }}
       >
         <div style={{ textAlign: 'center', padding: 24 }}>
-          <h1 style={{ fontSize: 22, marginBottom: 8 }}>StreetServe hit a snag</h1>
+          <h1 style={{ fontSize: 22, marginBottom: 8 }}>StreetServes hit a snag</h1>
           <p style={{ color: '#9C9FA8', marginBottom: 20 }}>Please reload the app.</p>
           <button
             onClick={reset}

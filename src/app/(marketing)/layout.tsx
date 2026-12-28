@@ -6,11 +6,15 @@
 import type { ReactNode } from 'react';
 import { MarketingShell } from '@/features/marketing/components/MarketingShell';
 import { MotionRoot } from '@/features/marketing/motion/MotionRoot';
+import { ThemeRouteDefault } from '@/lib/theme/ThemeRouteDefault';
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
-    <MotionRoot>
-      <MarketingShell>{children}</MarketingShell>
-    </MotionRoot>
+    // Public pages open light unless the visitor has chosen otherwise (master spec §4.1).
+    <ThemeRouteDefault mode="light">
+      <MotionRoot>
+        <MarketingShell>{children}</MarketingShell>
+      </MotionRoot>
+    </ThemeRouteDefault>
   );
 }

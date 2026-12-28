@@ -8,17 +8,25 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import styled from 'styled-components';
-import { BadgeCheck } from 'lucide-react';
+import { BadgeCheck, Compass } from 'lucide-react';
 import { TabPage } from '@/components/layout/TabPage';
 import { SegmentedControl } from '@/components/primitives/SegmentedControl';
 import { StatusChip, type StatusVariant } from '@/components/primitives/StatusChip';
 import { Avatar } from '@/components/primitives/Avatar';
+import { marketingConfig } from '@/features/marketing/marketing.config';
 import { Skeleton } from '@/components/feedback/Skeleton';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
-import { distanceMeters } from '@/lib/geo';
+import { distanceMeters, formatMeters } from '@/lib/geo';
+import { useUserPosition } from '@/stores/userLocation.store';
+import { LocationNotice } from './LocationNotice';
+import { CategoryGlyph } from '@/components/primitives/CategoryGlyph';
+import { FALLBACK_VISUAL } from '@/lib/map/categoryVisual';
 import { resolveActions } from '@/features/business/businessActions';
-import { AdSlot, useServedAds } from '@/features/ads';
+// Direct paths, not the barrel: the barrel also exports PromoteFlow and AdsDashboard, which drag
+// Stripe and the promotion builder onto the map's first load (Phase 2 bundle budget).
+import { AdSlot } from '@/features/ads/components/AdSlot';
+import { useServedAds } from '@/features/ads/hooks/useAds';
 import { useViewportNearby } from '../hooks/useViewportNearby';
 import { TrendingRow } from './TrendingRow';
 import type { MapPinData } from '../types';
@@ -30,14 +38,17 @@ export function NearbyList() {
   const router = useRouter();
   const { pins, isLoading, isError, refetch, center } = useViewportNearby();
   const [sort, setSort] = useState<Sort>('distance');
+  // Real fix only for the number; the viewport centre only orders the list (see DiscoverySheet).
+  const user = useUserPosition();
+  const origin = user ?? center;
 
   const sorted = useMemo(() => {
-    const withDist = pins.map((p) => ({ ...p, dist: distanceMeters(center, p.lngLat) }));
+    const withDist = pins.map((p) => ({ ...p, dist: distanceMeters(origin, p.lngLat) }));
     withDist.sort((a, b) =>
       sort === 'distance' ? a.dist - b.dist : STATUS_RANK[a.status] - STATUS_RANK[b.status] || a.dist - b.dist,
     );
     return withDist;
-  }, [pins, sort, center]);
+  }, [pins, sort, origin]);
 
   /**
    * P-18 — paid placement reaches discovery, not just Trending.
@@ -74,6 +85,7 @@ export function NearbyList() {
       {/* Trending (R1b) sits above the list — it answers "who's worth going to right now?" before
           the raw distance-sorted set. Self-hiding when nothing is trending. */}
       <TrendingRow center={center} />
+      <LocationNotice />
 
       {isLoading ? (
         <Rows>
@@ -84,12 +96,20 @@ export function NearbyList() {
       ) : isError ? (
         <ErrorState title="Couldn’t load nearby" onRetry={() => void refetch()} />
       ) : sorted.length === 0 ? (
-        <EmptyState icon="🗺️" title="Nothing nearby yet" description="Try widening your area from the map." />
+        <EmptyState
+          icon={<Compass size={28} strokeWidth={1.75} />}
+          title="Nothing nearby yet"
+          description={`StreetServes is piloting in ${marketingConfig.coverage}. Businesses appear here the moment they go live — try widening your area from the map.`}
+        />
       ) : (
         <Rows>
           {sorted.map((p) => (
             <Row key={p.sessionId} onClick={() => router.push(`/business/${p.businessId}`)}>
-              <Avatar name={p.name} src={p.logoUrl} size={44} />
+              {p.logoUrl ? (
+                <Avatar name={p.name} src={p.logoUrl} size={44} />
+              ) : (
+                <CategoryGlyph visual={p.visual ?? FALLBACK_VISUAL} size={44} />
+              )}
               <Info>
                 <Name>
                   {p.name}
@@ -105,7 +125,8 @@ export function NearbyList() {
                     who came anyway paid.
                   */}
                   {p.discountPercent ? <Deal>{p.discountPercent}% off</Deal> : null}
-                  <span>· {formatDistance(p.dist)}</span>
+                  {/* Only a real fix gets a number — never a distance from the panned map (§5.4). */}
+                  {user ? <span>· {formatMeters(p.dist)}</span> : null}
                   {/* What this business can actually do — served with the pin, not guessed here. */}
                   {resolveActions(p.modules)[0] ? (
                     <Capability>· {resolveActions(p.modules)[0]!.short}</Capability>
@@ -124,9 +145,6 @@ export function NearbyList() {
   );
 }
 
-function formatDistance(m: number): string {
-  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
-}
 
 const Rows = styled.div`
   display: grid;
@@ -179,7 +197,11 @@ const Name = styled.span`
 const Meta = styled.span`
   display: flex;
   align-items: center;
-  gap: 8px;
+  /* Wrap rather than squeeze: on a 360px phone the chip, distance and capability do not fit on
+     one line, and squeezing them is what made the status icon disappear. */
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
   font-size: 13px;
   color: ${({ theme }) => theme.color.textSecondary};
 `;

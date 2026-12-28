@@ -13,7 +13,7 @@
  * ## Saying plainly that we never see the addresses
  *
  * People are reasonably suspicious of "we will mail 2,000 households near you". The privacy
- * property is real — the vendor resolves, holds and mails the list, and StreetServe only ever
+ * property is real — the vendor resolves, holds and mails the list, and StreetServes only ever
  * receives a count — so it is stated on the screen where the question occurs to someone, rather
  * than buried in a policy (ADR-007 §6).
  */
@@ -188,7 +188,7 @@ export function AreaStep({
           <CountLabel>deliverable addresses in that area</CountLabel>
           <Privacy>
             We never see who they are. Our printing partner holds the mailing list and posts the
-            cards — no names or addresses reach StreetServe.
+            cards — no names or addresses reach StreetServes.
           </Privacy>
           <Button onClick={() => onChoose(resolved.id)} disabled={busy} loading={busy}>
             Mail to this area

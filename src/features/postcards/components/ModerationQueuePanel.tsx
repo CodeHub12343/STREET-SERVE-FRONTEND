@@ -5,7 +5,7 @@
  *
  * ## What a reviewer is actually deciding
  *
- * Not "is this a good design". The only question is **may StreetServe lawfully print this and put
+ * Not "is this a good design". The only question is **may StreetServes lawfully print this and put
  * it through the postal service**: does the buyer appear to own it, does it avoid prohibited
  * content, is it mailable. The screen says so out loud, because a reviewer left to invent their own
  * bar will invent a different one each time, and refusing someone's advertising on taste is not a

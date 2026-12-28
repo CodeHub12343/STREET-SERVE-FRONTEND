@@ -20,7 +20,7 @@ const pins = [
   { top: '22%', left: '58%', status: 'driving', label: 'Tacos El Rey — driving' },
   { top: '48%', left: '78%', status: 'parked', label: 'Bloom Mobile Beauty — parked' },
   { top: '66%', left: '52%', status: 'driving', label: 'Shine Squad Detailing — driving' },
-  { top: '34%', left: '86%', status: 'parked', label: 'Modesto Coffee Cart — parked' },
+  { top: '34%', left: '86%', status: 'parked', label: 'Corner Coffee Cart — parked' },
   { top: '76%', left: '82%', status: 'away', label: 'Sunrise Snacks — away' },
 ] as const;
 
@@ -95,7 +95,7 @@ export function HeroSection() {
               $variant="secondary"
               onClick={() => track('demo_enter', { source: 'hero' })}
             >
-              {hero.ctaSecondary} ↗
+              {hero.ctaSecondary}
             </CtaLink>
           </Ctas>
         </m.div>
@@ -113,8 +113,8 @@ const Section = styled.section`
   overflow: clip;
   min-height: 640px;
   background: ${({ theme }) => theme.color.surfaceBase};
-  /* Mobile: content stacks above the map panel (Responsive guide §3). */
-  grid-template-rows: auto minmax(320px, 55svh);
+  /* Phones: the map runs edge to edge under the words and fades up into them. */
+  grid-template-rows: auto minmax(400px, 60svh);
   ${({ theme }) => theme.media.md} {
     grid-template-rows: none;
     min-height: min(100svh, 1000px);
@@ -125,12 +125,11 @@ const Section = styled.section`
 const MapScene = styled.div`
   position: relative;
   order: 2;
-  margin: 0 16px 16px;
-  border-radius: ${({ theme }) => theme.radius.card}px;
-  border: 1px solid ${({ theme }) => theme.color.line};
+  margin-top: -56px;
+  mask-image: linear-gradient(transparent, #000 96px);
   background: ${({ theme }) =>
     theme.mode === 'dark'
-      ? 'radial-gradient(120% 90% at 70% 20%, #171B26 0%, #101218 55%, #0E0F12 100%)'
+      ? 'radial-gradient(120% 90% at 70% 20%, #1E2A44 0%, #162033 55%, #111827 100%)'
       : 'radial-gradient(120% 90% at 70% 20%, #EEF1F6 0%, #F6F6F4 55%, #FAFAF9 100%)'};
   overflow: hidden;
   ${({ theme }) => theme.media.md} {
@@ -138,8 +137,7 @@ const MapScene = styled.div`
     inset: 0;
     order: 0;
     margin: 0;
-    border: none;
-    border-radius: 0;
+    mask-image: none;
   }
 `;
 
@@ -238,6 +236,7 @@ const Scrim = styled.div`
 
 const Content = styled.div`
   position: relative;
+  z-index: 1;
   order: 1;
   display: grid;
   gap: ${({ theme }) => theme.space[4]}px;
@@ -283,6 +282,9 @@ const Title = styled.h1`
 `;
 
 const Accent = styled.span`
+  display: block;
+  width: fit-content;
+  padding-bottom: 0.08em;
   background: ${({ theme }) => brandGradient(theme)};
   -webkit-background-clip: text;
   background-clip: text;
@@ -297,10 +299,21 @@ const Support = styled.p`
 
 const Ctas = styled.div`
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: ${({ theme }) => theme.space[3]}px;
+  a,
+  button {
+    height: 50px;
+    padding: 0 18px;
+    flex: 1 1 auto;
+    border-radius: ${({ theme }) => theme.radius.pill}px;
+  }
   ${({ theme }) => theme.media.sm} {
-    flex-direction: row;
+    a,
+    button {
+      flex: none;
+      padding: 0 28px;
+    }
   }
 `;
 

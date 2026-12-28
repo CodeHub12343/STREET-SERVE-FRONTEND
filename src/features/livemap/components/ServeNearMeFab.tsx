@@ -10,6 +10,7 @@ import { Crosshair } from 'lucide-react';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { positionErrorMessage, requestPosition } from '@/lib/geo';
 import type { LngLat } from '@/types';
+import { useUserLocationStore } from '@/stores/userLocation.store';
 
 // Above this accuracy (metres) a fix is treated as coarse (IP/network, not GPS) and is not allowed
 // to auto-recentre the map. Manual taps bypass this.
@@ -26,6 +27,8 @@ export function ServeNearMeFab({
   const { show } = useToast();
   const [busy, setBusy] = useState(false);
   const didAutoLocate = useRef(false);
+  const setFix = useUserLocationStore((s) => s.setFix);
+  const setLocationStatus = useUserLocationStore((s) => s.setStatus);
 
   const locate = async (opts?: { auto?: boolean }) => {
     setBusy(true);
@@ -56,9 +59,13 @@ export function ServeNearMeFab({
       // Cold start often yields a coarse network/IP fix — a far-off major city, not the user's GPS
       // position. Never let that auto-recentre; a manual tap applies regardless, because the user
       // asked and a rough fix still beats a stale viewport on another continent.
+      // Any real fix is the user's position for distances, even a coarse one too rough to recentre on.
+      setFix([pos.coords.longitude, pos.coords.latitude], pos.coords.accuracy);
       if (opts?.auto && pos.coords.accuracy > AUTO_MAX_ACCURACY_M) return;
       onLocate([pos.coords.longitude, pos.coords.latitude]);
     } catch (e) {
+      const err = e as GeolocationPositionError | undefined;
+      setLocationStatus(err?.code === 1 ? 'denied' : 'unavailable');
       /**
        * Silence here was the whole defect. The map remembers its last viewport in localStorage, so a
        * failed locate leaves the user staring at wherever the map happened to be — with "0 nearby",

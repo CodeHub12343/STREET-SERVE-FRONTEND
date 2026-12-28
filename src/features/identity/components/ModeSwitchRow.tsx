@@ -224,7 +224,7 @@ const Switch = styled.span`
   flex: none;
   font-size: 12px;
   font-weight: 700;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
 `;
 const List = styled.div`
   display: grid;
@@ -265,7 +265,7 @@ const ActiveTag = styled.span`
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
 `;
 const PreviewBody = styled.div`
   display: grid;

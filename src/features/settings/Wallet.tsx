@@ -87,7 +87,7 @@ export function Wallet() {
       <Note>
         <CreditCard size={16} aria-hidden />
         <span>
-          Cards aren’t stored on StreetServe. You enter your card — or use Apple&nbsp;/ Google Pay —
+          Cards aren’t stored on StreetServes. You enter your card — or use Apple&nbsp;/ Google Pay —
           on the payment screen each time, handled by Stripe.
         </span>
       </Note>

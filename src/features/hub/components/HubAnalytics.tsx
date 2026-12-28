@@ -20,6 +20,7 @@ import { ErrorState } from '@/components/feedback/ErrorState';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { formatCents } from '@/lib/money';
 import { useHubAnalytics } from '../hooks/useHubAnalytics';
+import { Package as PackageIcon } from 'lucide-react';
 
 const RANGES = [7, 30, 90];
 
@@ -69,7 +70,7 @@ export function HubAnalytics({ hubId }: { hubId: string }) {
     >
       {nothingYet ? (
         <EmptyState
-          icon="📦"
+          icon={<PackageIcon size={28} strokeWidth={1.75} />}
           title="No consignment activity yet"
           description="Once sellers check stock out of your hub, their sales and your share will appear here."
         />

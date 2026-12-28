@@ -135,7 +135,7 @@ export function ContributeSheet({
         <FinePrint>
           A gift to a local business&rsquo;s community fund, not a charitable donation, and not
           tax-deductible. Unused money passes to other community funds in this city — never back to
-          the business or to StreetServe.
+          the business or to StreetServes.
         </FinePrint>
       </Sheet>
     );
@@ -232,7 +232,7 @@ export function ContributeSheet({
       <FinePrint>
         This is a gift to a local business&rsquo;s community fund, not a charitable donation. It is
         not tax-deductible. Unused money is passed on to other community funds in this city after{' '}
-        {'12 months'} — it never goes back to the business or to StreetServe.
+        {'12 months'} — it never goes back to the business or to StreetServes.
       </FinePrint>
     </Sheet>
   );

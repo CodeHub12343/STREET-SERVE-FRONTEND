@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { formatRelativeMinutes } from '@/lib/format';
 import { useThreads } from '../hooks/useMessaging';
 import { PresenceAvatar } from './PresenceAvatar';
+import { MessageCircle as MessageCircleIcon } from 'lucide-react';
 
 export function MessagesList() {
   const router = useRouter();
@@ -23,7 +24,7 @@ export function MessagesList() {
       {isLoading ? (
         <List><Skeleton $h="64px" $radius={16} /><Skeleton $h="64px" $radius={16} /></List>
       ) : !threads || threads.length === 0 ? (
-        <EmptyState icon="💬" title="No messages yet" description="Message a business from its profile to start a conversation." />
+        <EmptyState icon={<MessageCircleIcon size={28} strokeWidth={1.75} />} title="No messages yet" description="Message a business from its profile to start a conversation." />
       ) : (
         <List>
           {threads.map((t) => (

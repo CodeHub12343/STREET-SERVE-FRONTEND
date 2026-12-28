@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/feedback/Skeleton';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { formatCents } from '@/lib/money';
 import { useHubRefunds } from '../hooks/useRefunds';
+import { Undo2 as Undo2Icon } from 'lucide-react';
 
 const REASON_LABEL: Record<string, string> = {
   customer_request: 'Customer request',
@@ -26,7 +27,7 @@ export function HubRefunds({ hubId }: { hubId: string }) {
   if (!refunds || refunds.length === 0) {
     return (
       <EmptyState
-        icon="↩️"
+        icon={<Undo2Icon size={28} strokeWidth={1.75} />}
         title="No refunds"
         description="Refunds on your stock appear here, showing exactly what came back from each party."
       />

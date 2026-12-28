@@ -6,6 +6,7 @@
  * the global reduced-motion rule), timed chip label, wave flash, and keyboard focusability
  * (button semantics — the a11y overlay IS the marker).
  */
+import { Icon as Glyph } from '@/components/primitives/Icon';
 import styled, { css, keyframes } from 'styled-components';
 import type { VendorFrame } from '../../sim/director';
 
@@ -30,7 +31,9 @@ export function SimPinMarker({ vendor, expanded, onToggle }: SimPinMarkerProps) 
         onClick={onToggle}
       >
         {vendor.status === 'driving' && <Pulse aria-hidden $status={vendor.status} />}
-        <Face aria-hidden>{vendor.emoji}</Face>
+        <Face aria-hidden>
+          <Glyph name={vendor.icon} size={20} />
+        </Face>
       </PinButton>
     </Root>
   );
@@ -91,8 +94,8 @@ const Pulse = styled.span<{ $status: VendorFrame['status'] }>`
 `;
 
 const Face = styled.span`
-  font-size: 20px;
-  line-height: 1;
+  display: inline-flex;
+  color: ${({ theme }) => theme.color.textPrimary};
 `;
 
 const ChipLabel = styled.span`

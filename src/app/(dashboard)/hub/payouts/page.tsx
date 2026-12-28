@@ -7,7 +7,8 @@
  * never sell as a vendor. Previously the only way to reach payouts was /vendor/payouts, which both
  * required the vendor role and flipped the dashboard shell out of the hub workspace.
  */
-import { VendorPayouts, VendorBusinessGate } from '@/features/vendor';
+import { VendorPayouts } from '@/features/vendor/components/VendorPayouts';
+import { VendorBusinessGate } from '@/features/vendor/components/VendorBusinessGate';
 import { useRequireAnyRole } from '@/lib/auth/guards';
 
 export default function HubPayoutsPage() {

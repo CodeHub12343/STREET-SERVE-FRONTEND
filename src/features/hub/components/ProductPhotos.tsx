@@ -179,7 +179,7 @@ const Remove = styled.button`
   border: 1px solid ${({ theme }) => theme.color.line2};
   color: ${({ theme }) => theme.color.textSecondary};
   &:hover {
-    color: ${({ theme }) => theme.color.statusDanger};
+    color: ${({ theme }) => theme.color.statusDangerText};
     border-color: ${({ theme }) => theme.color.statusDanger};
   }
 `;
@@ -197,5 +197,5 @@ const Hint = styled.p`
 /** NOT `Error` — that would shadow the global constructor used in the catch above. */
 const ErrorText = styled.p`
   font-size: 11px;
-  color: ${({ theme }) => theme.color.statusDanger};
+  color: ${({ theme }) => theme.color.statusDangerText};
 `;

@@ -14,12 +14,37 @@
  */
 import Link from 'next/link';
 import styled from 'styled-components';
-import { ArrowRight, IceCream2, Mail } from 'lucide-react';
+import { ArrowRight, IceCream2 } from 'lucide-react';
 import { giveawayCallout } from '../../content';
+import { shortPrice, type GiveawayCatalogue } from '../../sponsor/catalogue';
 import { Reveal } from '../../motion/Reveal';
 import { SectionShell } from '../SectionShell';
 
-export function GiveawayCallout() {
+export interface GiveawayCalloutProps {
+  /** The giveaway rate card; the package count, starting price and postcard range come from it. */
+  catalogue: GiveawayCatalogue | null;
+}
+
+export function GiveawayCallout({ catalogue }: GiveawayCalloutProps) {
+  const tiers = catalogue?.tiers ?? [];
+  const prices = tiers.map((t) => t.priceCents);
+  const postcards = tiers.map((t) => t.benefits.postcards);
+  const stats = [
+    ...(tiers.length
+      ? [
+          { label: 'Packages', value: String(tiers.length) },
+          { label: 'From', value: shortPrice(Math.min(...prices)) },
+        ]
+      : []),
+    ...giveawayCallout.stats,
+  ];
+  const bullets = tiers.length
+    ? [
+        giveawayCallout.bullets[0],
+        `${Math.min(...postcards).toLocaleString('en-US')} to ${Math.max(...postcards).toLocaleString('en-US')} postcards distributed to real households.`,
+        ...giveawayCallout.bullets.slice(1),
+      ]
+    : giveawayCallout.bullets;
   return (
     <SectionShell
       id="giveaway"
@@ -38,7 +63,7 @@ export function GiveawayCallout() {
           </Head>
 
           <StatsRow>
-            {giveawayCallout.stats.map((s) => (
+            {stats.map((s) => (
               <StatCell key={s.label}>
                 <StatValue className="tnum">{s.value}</StatValue>
                 <StatLabel>{s.label}</StatLabel>
@@ -47,7 +72,7 @@ export function GiveawayCallout() {
           </StatsRow>
 
           <Bullets>
-            {giveawayCallout.bullets.map((b) => (
+            {bullets.map((b) => (
               <li key={b}>{b}</li>
             ))}
           </Bullets>
@@ -58,7 +83,7 @@ export function GiveawayCallout() {
               <ArrowRight size={16} aria-hidden />
             </Primary>
             <Secondary href={giveawayCallout.secondaryCta.href}>
-              <Mail size={14} aria-hidden /> {giveawayCallout.secondaryCta.label}
+              <IceCream2 size={14} aria-hidden /> {giveawayCallout.secondaryCta.label}
             </Secondary>
           </CtaRow>
         </Panel>

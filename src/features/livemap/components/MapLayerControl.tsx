@@ -23,7 +23,7 @@ interface LayerDef {
   key: MapLayerKey;
   label: string;
   hint: string;
-  swatch: 'business' | 'hub' | 'demand' | 'event';
+  swatch: 'business' | 'hub' | 'demand' | 'event' | 'taxi';
 }
 
 const LAYERS: LayerDef[] = [
@@ -50,6 +50,12 @@ const LAYERS: LayerDef[] = [
     label: 'Events',
     hint: 'Fairs, markets and shows happening nearby',
     swatch: 'event',
+  },
+  {
+    key: 'taxis',
+    label: 'Taxis',
+    hint: 'How many participating taxis are on shift nearby',
+    swatch: 'taxi',
   },
 ];
 
@@ -150,6 +156,23 @@ export function MapLayerControl() {
               </Row>
             );
           })}
+
+          <Divider aria-hidden />
+          <Row
+            type="button"
+            role="switch"
+            aria-checked={layers.openNowOnly}
+            onClick={() => layers.setOpenNowOnly(!layers.openNowOnly)}
+          >
+            <Swatch $kind="business" $on={layers.openNowOnly} aria-hidden />
+            <RowText>
+              <RowLabel $on={layers.openNowOnly}>Open now only</RowLabel>
+              <RowHint>Hide businesses that are closed right now</RowHint>
+            </RowText>
+            <Track $on={layers.openNowOnly} aria-hidden>
+              <Knob $on={layers.openNowOnly} />
+            </Track>
+          </Row>
         </Panel>
       ) : null}
     </Anchor>
@@ -160,6 +183,12 @@ export function MapLayerControl() {
  * The positioning context for the popover. Sized by the trigger alone, so the top row's layout is
  * identical open or closed — which is the whole point of the fix.
  */
+const Divider = styled.hr`
+  margin: ${({ theme }) => theme.space[1]}px 0;
+  border: none;
+  border-top: 1px solid ${({ theme }) => theme.color.line};
+`;
+
 const Anchor = styled.div`
   position: relative;
   display: inline-flex;
@@ -260,6 +289,13 @@ const Swatch = styled.span<{ $kind: LayerDef['swatch']; $on: boolean }>`
       return css`
         border-radius: 8px 8px 8px 2px;
         background: ${theme.color.accentPrimary};
+      `;
+    }
+    if ($kind === 'taxi') {
+      return css`
+        border-radius: 50%;
+        background: ${theme.color.statusDriving};
+        border: 2px solid ${theme.color.surfaceBase};
       `;
     }
     if ($kind === 'hub') {

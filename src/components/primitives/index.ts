@@ -17,3 +17,6 @@ export { Switch, type SwitchProps } from './Switch';
 export { ProgressRail, type ProgressRailProps } from './ProgressRail';
 export { Tracker, type TrackerProps, type TrackerStep } from './Tracker';
 export { Field, type FieldProps } from './Field';
+export { Icon, ICONS, type IconName, type IconProps } from './Icon';
+export { ThemeToggle } from './ThemeToggle';
+export { CategoryGlyph, type CategoryGlyphProps } from './CategoryGlyph';

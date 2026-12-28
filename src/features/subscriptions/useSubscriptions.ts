@@ -44,7 +44,7 @@ export interface Entitlements {
 }
 
 const DEMO_PLANS: PlanDef[] = [
-  { plan: 'pro', name: 'StreetServe Pro', priceCents: 2999, blurb: 'Lower marketplace fees on every sale, plus priority support.', scope: 'business' },
+  { plan: 'pro', name: 'StreetServes Pro', priceCents: 2999, blurb: 'Lower marketplace fees on every sale, plus priority support.', scope: 'business' },
   { plan: 'featured', name: 'Featured Placement', priceCents: 4999, blurb: 'Rise to the top of Trending and discovery.', scope: 'business' },
   { plan: 'verified_badge', name: 'Verified Badge', priceCents: 999, blurb: 'A verified badge on your profile and pins.', scope: 'business' },
   { plan: 'ai_assistant', name: 'AI Marketing Assistant', priceCents: 1999, blurb: 'Unlimited AI coaching, pricing, and marketing copy.', scope: 'user' },

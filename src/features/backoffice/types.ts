@@ -155,6 +155,6 @@ export interface Invoice {
   dueOn: string | null;
   paidAt: string | null;
   notes: string | null;
-  /** "StreetServe did not process this payment." Rendered on every invoice. */
+  /** "StreetServes did not process this payment." Rendered on every invoice. */
   disclosure: string;
 }

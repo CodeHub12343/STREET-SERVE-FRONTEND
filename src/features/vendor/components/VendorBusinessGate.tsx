@@ -20,6 +20,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { Skeleton } from '@/components/feedback/Skeleton';
 import { useVendorBusiness } from '../hooks/useVendorBusinessId';
 import { useBusinessModules, type BusinessModule } from '../hooks/useBusinessModules';
+import { AlertTriangle as AlertTriangleIcon, Puzzle as PuzzleIcon, Truck as TruckIcon } from 'lucide-react';
 
 const MODULE_LABEL: Partial<Record<BusinessModule, string>> = {
   menu: 'Menu',
@@ -63,7 +64,7 @@ export function VendorBusinessGate({ module, children }: VendorBusinessGateProps
     return (
       <Screen>
         <EmptyState
-          icon="⚠️"
+          icon={<AlertTriangleIcon size={28} strokeWidth={1.75} />}
           title="Couldn’t load your business"
           description="We couldn’t reach the server. Nothing is lost — try again."
           action={<Button onClick={refetch}>Try again</Button>}
@@ -76,7 +77,7 @@ export function VendorBusinessGate({ module, children }: VendorBusinessGateProps
     return (
       <Screen>
         <EmptyState
-          icon="🚚"
+          icon={<TruckIcon size={28} strokeWidth={1.75} />}
           title="Register your business to go live"
           description="You have the vendor role — the last step is registering your business. Then you can go live on the map, manage a queue, and take orders."
           action={<Button onClick={() => router.push('/vendor/register')}>Register my business</Button>}
@@ -101,7 +102,7 @@ export function VendorBusinessGate({ module, children }: VendorBusinessGateProps
       return (
         <Screen>
           <EmptyState
-            icon="🧩"
+            icon={<PuzzleIcon size={28} strokeWidth={1.75} />}
             title={`${label} isn’t turned on`}
             description={
               canEnable

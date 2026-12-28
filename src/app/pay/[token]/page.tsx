@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { PayPage } from '@/features/payments';
 
-export const metadata: Metadata = { title: 'Pay · StreetServe' };
+export const metadata: Metadata = { title: 'Pay' };
 
 /**
  * PUBLIC route — deliberately outside every auth group. A street customer must be able to pay

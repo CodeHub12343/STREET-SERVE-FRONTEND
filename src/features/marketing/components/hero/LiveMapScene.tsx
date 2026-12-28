@@ -32,14 +32,23 @@ export interface LiveMapSceneProps {
 
 const CAMERA = {
   center: [-120.9965, 37.6408] as [number, number],
-  T1: { zoom: 15.05, pitch: 55, bearing: -17 },
-  T2: { zoom: 14.55, pitch: 28, bearing: -17 },
+  T1: { zoom: 15.75, pitch: 62, bearing: -17 },
+  /** Phones get the same city view as desktop: pitched, with buildings. */
+  T2: { zoom: 15.2, pitch: 58, bearing: -24 },
 };
+
+/**
+ * Buildings need memory. `deviceMemory` is only reported by Chromium; a phone that says it has 2 GB
+ * or less keeps the flat map, everything else gets 3D.
+ */
+function canExtrude(): boolean {
+  return ((navigator as { deviceMemory?: number }).deviceMemory ?? 4) > 2;
+}
 
 const DRIFT_BEARING_DEG = 8;
 const DRIFT_PERIOD_MS = 40_000;
-const ZOOM_BREATH = 0.05;
-const ZOOM_BREATH_PERIOD_MS = 23_000;
+/** A little under 1/30 s, so a 60 Hz display lands on every second frame. */
+const FRAME_MS = 30;
 const INTERACTION_GRACE_MS = 8_000;
 const TOUR_AFTER_IDLE_MS = 20_000;
 const TOUR_COOLDOWN_MS = 40_000;
@@ -97,14 +106,14 @@ export function LiveMapScene({ tier }: LiveMapSceneProps) {
   const installLayers = useCallback((map: MapboxMap, mode: 'dark' | 'light', t: 'T1' | 'T2') => {
     const colors =
       mode === 'dark'
-        ? { live: '#22C55E', accent: '#FF6B45', discount: '#9B8AFA', building: '#1E2027' }
-        : { live: '#17B26A', accent: '#E04B12', discount: '#7A5AF8', building: '#E4E4E1' };
+        ? { live: '#22C55E', accent: '#FF6B45', discount: '#9B8AFA', building: '#2B3C61', tower: '#5672A8' }
+        : { live: '#17B26A', accent: '#E04B12', discount: '#7A5AF8', building: '#D3DAE6', tower: '#8C9DBD' };
 
-    if (t === 'T1') {
+    if (t === 'T1' || canExtrude()) {
       try {
         map.setFog({
-          range: [0.6, 8],
-          color: mode === 'dark' ? '#0E0F12' : '#F1EFEA',
+          range: [0.8, 5],
+          color: mode === 'dark' ? '#111827' : '#F1EFEA',
           'high-color': mode === 'dark' ? '#13233F' : '#CBD9F0',
           'horizon-blend': 0.08,
         });
@@ -121,10 +130,21 @@ export function LiveMapScene({ tier }: LiveMapSceneProps) {
             filter: ['==', ['get', 'extrude'], 'true'],
             minzoom: 14,
             paint: {
-              'fill-extrusion-color': colors.building,
+              // Taller reads darker, so the skyline has depth without relying on shadows.
+              'fill-extrusion-color': [
+                'interpolate',
+                ['linear'],
+                ['get', 'height'],
+                0,
+                colors.building,
+                45,
+                colors.tower,
+              ],
               'fill-extrusion-height': ['get', 'height'],
               'fill-extrusion-base': ['get', 'min_height'],
-              'fill-extrusion-opacity': 0.6,
+              // Fully opaque: any transparency adds an off-screen pass on every frame.
+              'fill-extrusion-opacity': 1,
+              'fill-extrusion-vertical-gradient': true,
             },
           });
         }
@@ -212,12 +232,23 @@ export function LiveMapScene({ tier }: LiveMapSceneProps) {
   }, []);
 
   /** Apply one simulation frame: imperative positions + source data; React state only on change. */
+  const sentRef = useRef<Record<string, string>>({});
   const applyFrame = useCallback((map: MapboxMap, frame: SimFrame) => {
     for (const v of frame.vendors) {
       markersRef.current[v.id]?.marker.setLngLat(v.lngLat);
     }
 
-    (map.getSource('ss-wave') as GeoJSONSource | undefined)?.setData(
+    // Each setData re-tiles its source and repaints the city, so send only what changed.
+    const push = (id: string, data: FeatureCollection) => {
+      const source = map.getSource(id) as GeoJSONSource | undefined;
+      const key = JSON.stringify(data);
+      if (!source || sentRef.current[id] === key) return;
+      sentRef.current[id] = key;
+      source.setData(data);
+    };
+
+    push(
+      'ss-wave',
       frame.effects.waveArc.length > 1 ? lineFC([frame.effects.waveArc]) : emptyFC,
     );
 
@@ -244,13 +275,13 @@ export function LiveMapScene({ tier }: LiveMapSceneProps) {
           : []),
       ],
     };
-    (map.getSource('ss-fx') as GeoJSONSource | undefined)?.setData(fx);
+    push('ss-fx', fx);
 
-    (map.getSource('ss-dots') as GeoJSONSource | undefined)?.setData({
+    push('ss-dots', {
       type: 'FeatureCollection',
       features: frame.dots.map((d) => ({
         type: 'Feature' as const,
-        properties: { opacity: Number(d.opacity.toFixed(2)) },
+        properties: { opacity: Number(d.opacity.toFixed(1)) },
         geometry: { type: 'Point' as const, coordinates: d.lngLat },
       })),
     });
@@ -322,7 +353,10 @@ export function LiveMapScene({ tier }: LiveMapSceneProps) {
 
       // Persistent handler: re-installs marketing layers after every setStyle (theme swap).
       map.on('style.load', () => {
-        if (!cancelled) installLayers(map, themeModeRef.current, tier);
+        if (cancelled) return;
+        // New style, new empty sources: forget what the old ones were sent.
+        sentRef.current = {};
+        installLayers(map, themeModeRef.current, tier);
       });
 
       map.on('load', () => {
@@ -342,10 +376,14 @@ export function LiveMapScene({ tier }: LiveMapSceneProps) {
         startRef.current = performance.now();
         runningRef.current = true;
 
+        let lastFrame = 0;
         const loop = () => {
           if (!runningRef.current) return;
           rafRef.current = requestAnimationFrame(loop);
           const now = performance.now();
+          // The scene moves slowly enough that 30 frames a second look the same as 60, at half the work.
+          if (now - lastFrame < FRAME_MS) return;
+          lastFrame = now;
 
           if (document.hidden || !inViewRef.current) {
             // Suspend: freeze elapsed time so the loop resumes exactly where it paused.
@@ -393,15 +431,11 @@ export function LiveMapScene({ tier }: LiveMapSceneProps) {
                   });
                 });
               } else if (!tourActiveRef.current) {
-                // Imperceptible idle drift: bearing ±8°, zoom breathing ±0.05.
+                // Slow idle drift: bearing ±8°. Zoom stays put, since changing it re-lays every label.
                 const drift =
                   CAMERA.T1.bearing +
                   DRIFT_BEARING_DEG * Math.sin((elapsed / DRIFT_PERIOD_MS) * Math.PI * 2);
-                const breath =
-                  CAMERA.T1.zoom +
-                  ZOOM_BREATH * Math.sin((elapsed / ZOOM_BREATH_PERIOD_MS) * Math.PI * 2);
                 map.setBearing(drift);
-                map.setZoom(breath);
               }
             }
           }

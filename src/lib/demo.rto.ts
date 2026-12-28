@@ -5,6 +5,7 @@
 import type { RtoDashboard, RtoDisclosure, RtoQuoteInput, RtoStatements } from '@/types/rto';
 
 export function demoRtoDisclosure(input: RtoQuoteInput): RtoDisclosure {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   const cash = input.cashPriceCents;
   const initial = Math.min(input.initialPaymentCents, cash);
   const markup = Math.floor((cash * input.markupBps) / 10000);
@@ -57,6 +58,7 @@ export function demoRtoDisclosure(input: RtoQuoteInput): RtoDisclosure {
 }
 
 export function demoRtoDashboard(id: string): RtoDashboard {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   const cash = 10000;
   const credited = 4000;
   return {
@@ -79,10 +81,12 @@ export function demoRtoDashboard(id: string): RtoDashboard {
 }
 
 export function demoRtoAgreements(): RtoDashboard[] {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   return [demoRtoDashboard('rto_demo')];
 }
 
 export function demoRtoStatements(id: string): RtoStatements {
+  if (process.env.NEXT_PUBLIC_MAP_DEMO !== 'true') return fixturesOff();
   // A $100 installment split: platform 10% / commission 30% of distributable / owner the rest.
   const line = (role: string, amountCents: number) => ({ installmentNumber: 1, role, amountCents, at: new Date().toISOString() });
   return {
@@ -95,4 +99,8 @@ export function demoRtoStatements(id: string): RtoStatements {
     },
     reconciliation: { splitTotalCents: 10000, grossCollectedCents: 10000, clean: true },
   };
+}
+
+function fixturesOff(): never {
+  throw new Error('Demo RTO fixtures were requested in a build with NEXT_PUBLIC_MAP_DEMO off.');
 }

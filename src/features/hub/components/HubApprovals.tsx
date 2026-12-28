@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/feedback/Skeleton';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { formatCents } from '@/lib/money';
 import { useApprovalPolicy, usePendingCheckouts, useRespondCheckout } from '../hooks/useHub';
+import { CheckCircle2 as CheckCircle2Icon } from 'lucide-react';
 
 export function HubApprovals({ hubId }: { hubId: string }) {
   const { data: pending, isLoading } = usePendingCheckouts(hubId);
@@ -36,7 +37,7 @@ export function HubApprovals({ hubId }: { hubId: string }) {
     return (
       <Wrap>
         {rule ? <Banner tone="info">{rule} — reservations that clear it never reach this queue.</Banner> : null}
-        <EmptyState icon="✅" title="No pending approvals" description="Seller reservations awaiting review appear here." />
+        <EmptyState icon={<CheckCircle2Icon size={28} strokeWidth={1.75} />} title="No pending approvals" description="Seller reservations awaiting review appear here." />
       </Wrap>
     );
   }

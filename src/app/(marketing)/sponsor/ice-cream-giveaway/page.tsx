@@ -7,13 +7,39 @@
  */
 import type { Metadata } from 'next';
 import { IceCreamGiveawayPage } from '@/features/marketing/sponsor/IceCreamGiveawayPage';
+import { getSponsorCatalogue } from '@/features/marketing/sponsor/catalogue.server';
+import { JsonLd } from '@/lib/seo/JsonLd';
+import { sponsorOffersJsonLd } from '@/lib/seo/schema';
+import { absoluteUrl } from '@/lib/site';
+
+/** The rate card is read on the server and refreshed at most every five minutes. */
+export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: 'The Great Ice Cream Giveaway — Sponsorships',
+  title: 'Sponsor the Great Ice Cream Giveaway',
+  alternates: { canonical: '/sponsor/ice-cream-giveaway' },
   description:
-    'Back the Great Ice Cream Giveaway: a 90-day Silicon Valley community campaign with shout-outs, promotional videos, postcards, and logo placement across every giveaway event. Silver, Gold, Platinum, and Diamond packages.',
+    'Sponsor the Great Ice Cream Giveaway in Silicon Valley: 90-day packages with shout-outs, videos, postcards and your logo at every giveaway event.',
 };
 
-export default function IceCreamGiveawaySponsorPage() {
-  return <IceCreamGiveawayPage />;
+export default async function IceCreamGiveawaySponsorPage() {
+  const catalogue = await getSponsorCatalogue('ice_cream_giveaway');
+  return (
+    <>
+      {catalogue ? (
+        <JsonLd
+          data={sponsorOffersJsonLd(
+            'Great Ice Cream Giveaway sponsorships',
+            catalogue.tiers.map((t) => ({
+              name: `${t.name} giveaway sponsorship`,
+              priceCents: t.priceCents,
+              duration: 'P90D',
+              pageUrl: absoluteUrl('/sponsor/ice-cream-giveaway'),
+            })),
+          )}
+        />
+      ) : null}
+      <IceCreamGiveawayPage catalogue={catalogue} />
+    </>
+  );
 }

@@ -66,7 +66,7 @@ function seed(): Job[] {
     {
       id: 'job_demo_sampling',
       posterBusinessId: null,
-      employerName: 'StreetServe',
+      employerName: 'StreetServes',
       title: 'Product sampling shift',
       description:
         'Offer samples outside the farmers market and log interest. Paid hourly for time on site.',

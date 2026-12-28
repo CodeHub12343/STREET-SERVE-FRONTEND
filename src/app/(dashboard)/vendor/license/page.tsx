@@ -1,6 +1,7 @@
 'use client';
 
-import { LicenseManager, VendorBusinessGate } from '@/features/vendor';
+import { LicenseManager } from '@/features/vendor/components/LicenseManager';
+import { VendorBusinessGate } from '@/features/vendor/components/VendorBusinessGate';
 import { useRequireRole } from '@/lib/auth/guards';
 
 export default function VendorLicensePage() {

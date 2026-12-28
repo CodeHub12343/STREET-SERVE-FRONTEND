@@ -242,7 +242,7 @@ const InferredHead = styled.div`
   display: flex;
   align-items: center;
   gap: 6px;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
 
   b {
     font-size: 13px;

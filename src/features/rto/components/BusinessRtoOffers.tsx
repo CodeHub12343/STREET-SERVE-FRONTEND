@@ -109,5 +109,5 @@ const AllLink = styled(Link)`
   justify-self: start;
   font-size: 13px;
   font-weight: 700;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
 `;

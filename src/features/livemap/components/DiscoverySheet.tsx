@@ -18,17 +18,25 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import styled, { css } from 'styled-components';
-import { BadgeCheck, Star } from 'lucide-react';
+import { BadgeCheck, Compass, Star } from 'lucide-react';
 import { Avatar } from '@/components/primitives/Avatar';
+import { marketingConfig } from '@/features/marketing/marketing.config';
 import { StatusChip, type StatusVariant } from '@/components/primitives/StatusChip';
 import { SegmentedControl } from '@/components/primitives/SegmentedControl';
 import { Skeleton } from '@/components/feedback/Skeleton';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { glassSurface } from '@/styles/glass';
-import { distanceMeters } from '@/lib/geo';
+import { distanceMeters, formatMeters } from '@/lib/geo';
+import { useUserPosition } from '@/stores/userLocation.store';
+import { LocationNotice } from './LocationNotice';
+import { CategoryGlyph } from '@/components/primitives/CategoryGlyph';
+import { FALLBACK_VISUAL } from '@/lib/map/categoryVisual';
 import { resolveActions } from '@/features/business/businessActions';
-import { AdSlot, useServedAds } from '@/features/ads';
+// Direct paths, not the barrel: the barrel also exports PromoteFlow and AdsDashboard, which drag
+// Stripe and the promotion builder onto the map's first load (Phase 2 bundle budget).
+import { AdSlot } from '@/features/ads/components/AdSlot';
+import { useServedAds } from '@/features/ads/hooks/useAds';
 import type { LngLat } from '@/types';
 import type { MapPinData } from '../types';
 
@@ -78,6 +86,10 @@ export interface DiscoverySheetProps {
    * above it, so it has to follow — a hardcoded offset would float in space once the peek collapses.
    */
   onPeekHeightChange?: (peekHeight: number) => void;
+  /** Row hover/focus → highlight that business's pin (list↔map sync). */
+  onHighlight?: (businessId: string | undefined) => void;
+  /** How many nearby businesses the "Open now only" layer filter is hiding — for an honest empty state. */
+  hiddenByOpenNow?: number;
 }
 
 export function DiscoverySheet({
@@ -89,12 +101,20 @@ export function DiscoverySheet({
   onSelect,
   onDetentChange,
   onPeekHeightChange,
+  hiddenByOpenNow = 0,
+  onHighlight,
 }: DiscoverySheetProps) {
   const [detent, setDetent] = useState<Detent>('peek');
   const [vh, setVh] = useState(800);
   const [drag, setDrag] = useState(0);
   const [sort, setSort] = useState<Sort>('distance');
   const [servingOnly, setServingOnly] = useState(false);
+  /**
+   * Distances are shown only from the user's real fix. Without one the list is still ORDERED from
+   * the viewport centre (so it reads near-to-far across what is on screen), but no number is shown.
+   */
+  const user = useUserPosition();
+  const origin = user ?? center;
   const dragging = useRef(false);
   const startY = useRef(0);
   const lastY = useRef(0);
@@ -197,7 +217,7 @@ export function DiscoverySheet({
   };
 
   const sorted = useMemo(() => {
-    const withDist = pins.map((p) => ({ ...p, dist: distanceMeters(center, p.lngLat) }));
+    const withDist = pins.map((p) => ({ ...p, dist: distanceMeters(origin, p.lngLat) }));
     if (servingOnly) {
       // Filter in place before sorting so the count line and list agree.
       for (let i = withDist.length - 1; i >= 0; i--) {
@@ -210,18 +230,19 @@ export function DiscoverySheet({
         : STATUS_RANK[a.status] - STATUS_RANK[b.status] || a.dist - b.dist,
     );
     return withDist;
-  }, [pins, center, sort, servingOnly]);
+  }, [pins, origin, sort, servingOnly]);
 
   const total = pins.length;
   const serving = pins.filter((p) => p.status !== 'away').length;
   const top = useMemo(() => {
     if (pins.length === 0) return undefined;
     return [...pins]
-      .map((p) => ({ ...p, dist: distanceMeters(center, p.lngLat) }))
+      .map((p) => ({ ...p, dist: distanceMeters(origin, p.lngLat) }))
       .sort((a, b) => a.dist - b.dist)[0];
-  }, [pins, center]);
+  }, [pins, origin]);
 
   const expanded = detent !== 'peek';
+  const showServingFilter = detent === 'full';
 
   /**
    * P-18 — the map's own paid surface. `feedSize` is the real organic count so the server's
@@ -283,7 +304,7 @@ export function DiscoverySheet({
               {isError ? (
                 <ErrorState title="Couldn’t load nearby" onRetry={onRetry} />
               ) : top ? (
-                <ResultRow item={top} onSelect={onSelect} />
+                <ResultRow item={top} hasFix={user != null} onSelect={onSelect} />
               ) : isLoading ? (
                 <Skeleton $h="64px" $radius={16} />
               ) : null}
@@ -300,7 +321,7 @@ export function DiscoverySheet({
                     { value: 'status', label: 'Status' },
                   ]}
                 />
-                {detent === 'full' ? (
+                {showServingFilter ? (
                   <FilterToggle
                     type="button"
                     aria-pressed={servingOnly}
@@ -312,6 +333,9 @@ export function DiscoverySheet({
                 ) : null}
               </Controls>
 
+              {/* §5.7 — say WHY there are no distances, instead of quietly measuring from the map. */}
+              <LocationNotice />
+
               <List>
                 {isLoading ? (
                   Array.from({ length: 6 }, (_, i) => <Skeleton key={i} $h="64px" $radius={16} />)
@@ -319,16 +343,32 @@ export function DiscoverySheet({
                   <ErrorState title="Couldn’t load nearby" onRetry={onRetry} />
                 ) : sorted.length === 0 ? (
                   <EmptyState
-                    icon="🗺️"
-                    title={servingOnly ? 'Nobody serving right now' : 'Nothing nearby yet'}
+                    icon={<Compass size={28} strokeWidth={1.75} />}
+                    title={
+                      servingOnly
+                        ? 'Nobody serving right now'
+                        : hiddenByOpenNow > 0
+                          ? 'Everything nearby is closed right now'
+                          : 'Nothing nearby yet'
+                    }
                     description={
-                      servingOnly ? 'Turn off the filter or widen your area.' : 'Try widening your area from the map.'
+                      servingOnly
+                        ? 'Turn off the filter or widen your area.'
+                        : hiddenByOpenNow > 0
+                          ? `${hiddenByOpenNow} ${hiddenByOpenNow === 1 ? 'business is' : 'businesses are'} hidden by “Open now only”. Turn it off in Layers to see them.`
+                        : `StreetServes is piloting in ${marketingConfig.coverage}. Businesses appear here the moment they go live — try widening your area from the map.`
                     }
                   />
                 ) : (
                   <>
                     {sorted.map((p) => (
-                      <ResultRow key={p.sessionId} item={p} onSelect={onSelect} />
+                      <ResultRow
+                        key={p.sessionId}
+                        item={p}
+                        hasFix={user != null}
+                        onSelect={onSelect}
+                        onHighlight={onHighlight}
+                      />
                     ))}
                     {/* Paid placement sits below the organic results, labelled, and only when the
                         sheet is actually expanded — an ad in a peek that shows one result would be
@@ -348,15 +388,30 @@ export function DiscoverySheet({
 /** One result — used both as the peek's top result and as a list row. */
 function ResultRow({
   item,
+  hasFix,
   onSelect,
+  onHighlight,
 }: {
   item: MapPinData & { dist: number };
+  hasFix: boolean;
+  onHighlight?: (businessId: string | undefined) => void;
   onSelect: (businessId: string, lngLat: LngLat) => void;
 }) {
   const cap = resolveActions(item.modules)[0];
   return (
-    <Row type="button" onClick={() => onSelect(item.businessId, item.lngLat)}>
-      <Avatar name={item.name} src={item.logoUrl} size={44} />
+    <Row
+      type="button"
+      onClick={() => onSelect(item.businessId, item.lngLat)}
+      onMouseEnter={onHighlight ? () => onHighlight(item.businessId) : undefined}
+      onMouseLeave={onHighlight ? () => onHighlight(undefined) : undefined}
+      onFocus={onHighlight ? () => onHighlight(item.businessId) : undefined}
+      onBlur={onHighlight ? () => onHighlight(undefined) : undefined}
+    >
+      {item.logoUrl ? (
+        <Avatar name={item.name} src={item.logoUrl} size={44} />
+      ) : (
+        <CategoryGlyph visual={item.visual ?? FALLBACK_VISUAL} size={44} />
+      )}
       <Info>
         <Name>
                   <span>{item.name}</span>
@@ -365,7 +420,9 @@ function ResultRow({
                 </Name>
         <Meta>
           <StatusChip status={item.status as StatusVariant} size="sm" />
-          <span>· {formatDistance(item.dist)}</span>
+          {/* Only a real fix gets a number; without one the row says nothing rather than guess, and the
+              sheet's location note explains why (§5.7). */}
+          {hasFix ? <span>· {formatMeters(item.dist)}</span> : null}
           {item.rating !== undefined ? (
             <Rating>
               · <Star size={11} fill="currentColor" /> <b className="tnum">{item.rating.toFixed(1)}</b>
@@ -381,9 +438,6 @@ function ResultRow({
   );
 }
 
-function formatDistance(m: number): string {
-  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
-}
 
 /** Resist motion past either end so the sheet feels physical rather than clamped (§10.2). */
 function rubberBand(value: number, min: number, max: number): number {
@@ -444,6 +498,7 @@ const Panel = styled.div<{ $height: number; $dragging: boolean; $solid: boolean 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
+
 `;
 const Grab = styled.button`
   display: grid;
@@ -562,7 +617,11 @@ const Name = styled.span`
 const Meta = styled.span`
   display: flex;
   align-items: center;
-  gap: 8px;
+  /* Wrap rather than squeeze: on a 360px phone the chip, distance and capability do not fit on
+     one line, and squeezing them is what made the status icon disappear. */
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
   font-size: 13px;
   color: ${({ theme }) => theme.color.textSecondary};
 `;

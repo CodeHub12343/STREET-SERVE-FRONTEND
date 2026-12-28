@@ -18,7 +18,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export type MapLayerKey = 'businesses' | 'hubs' | 'demand' | 'events';
+export type MapLayerKey = 'businesses' | 'hubs' | 'demand' | 'events' | 'taxis';
 
 interface MapLayersState {
   businesses: boolean;
@@ -26,8 +26,21 @@ interface MapLayersState {
   demand: boolean;
   /** E-4: deferred at C-4 because no event entity existed. It does now. */
   events: boolean;
+  /**
+   * Phase 3 — participating taxis on shift, as COUNTS in ~1 km cells (never a driver's position, and
+   * never a cell with a single taxi). Off by default: it is a passenger's "is a ride likely?" glance,
+   * and it costs a request the map otherwise wouldn't make.
+   */
+  taxis: boolean;
+  /**
+   * A filter rather than a layer (master spec §5.2 layer sheet: "Open now only"): hides businesses
+   * whose live session says they are away/closed. Off by default — a closed truck is still useful
+   * to know about (it is often parked for the night where it trades).
+   */
+  openNowOnly: boolean;
   toggle: (key: MapLayerKey) => void;
   set: (key: MapLayerKey, on: boolean) => void;
+  setOpenNowOnly: (on: boolean) => void;
 }
 
 export const useMapLayersStore = create<MapLayersState>()(
@@ -39,6 +52,9 @@ export const useMapLayersStore = create<MapLayersState>()(
       // ON by default, unlike demand: an event near you is directly actionable for a customer
       // AND a seller, where a demand heat wash only means something to a vendor planning a route.
       events: true,
+      taxis: false,
+      openNowOnly: false,
+      setOpenNowOnly: (openNowOnly) => set(() => ({ openNowOnly })),
       toggle: (key) => set((s) => ({ [key]: !s[key] }) as Pick<MapLayersState, MapLayerKey>),
       set: (key, on) => set(() => ({ [key]: on }) as Pick<MapLayersState, MapLayerKey>),
     }),
@@ -50,6 +66,8 @@ export const useMapLayersStore = create<MapLayersState>()(
         hubs: s.hubs,
         demand: s.demand,
         events: s.events,
+        taxis: s.taxis,
+        openNowOnly: s.openNowOnly,
       }),
     },
   ),

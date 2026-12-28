@@ -1,6 +1,7 @@
 'use client';
 
-import { VendorPayouts, VendorBusinessGate } from '@/features/vendor';
+import { VendorPayouts } from '@/features/vendor/components/VendorPayouts';
+import { VendorBusinessGate } from '@/features/vendor/components/VendorBusinessGate';
 import { useRequireAnyRole } from '@/lib/auth/guards';
 
 export default function VendorPayoutsPage() {

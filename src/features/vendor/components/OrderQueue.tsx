@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { useAdvanceOrder, useVendorOrders } from '../hooks/useVendorData';
 import { OpenThreadButton } from '@/features/messaging';
 import type { VendorOrder, VendorOrderStatus } from '../types';
+import { Receipt as ReceiptIcon } from 'lucide-react';
 
 const COLUMNS: { status: VendorOrderStatus; title: string; cta: string }[] = [
   { status: 'pending', title: 'New', cta: 'Accept' },
@@ -30,7 +31,7 @@ export function OrderQueue({ businessId }: { businessId: string }) {
   }
   const active = (orders ?? []).filter((o) => o.status !== 'completed');
   if (active.length === 0) {
-    return <EmptyState icon="🧾" title="No open orders" description="Order-ahead tickets land here for you to accept and prepare." />;
+    return <EmptyState icon={<ReceiptIcon size={28} strokeWidth={1.75} />} title="No open orders" description="Order-ahead tickets land here for you to accept and prepare." />;
   }
 
   return (

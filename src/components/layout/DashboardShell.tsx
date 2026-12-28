@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import styled from 'styled-components';
+import { ThemeToggle } from '@/components/primitives/ThemeToggle';
 
 export interface NavItem {
   href: string;
@@ -45,7 +46,7 @@ export function DashboardShell({ title, nav, actions, orbit, children }: Dashboa
   return (
     <Shell>
       <Sidebar aria-label="Dashboard navigation">
-        <Brand>StreetServe</Brand>
+        <Brand>StreetServes</Brand>
         {nav.map((n) => {
           const active = pathname === n.href || pathname.startsWith(`${n.href}/`);
           return (
@@ -67,7 +68,10 @@ export function DashboardShell({ title, nav, actions, orbit, children }: Dashboa
       <Main>
         <TopBar>
           <strong>{title}</strong>
-          {actions ? <Actions>{actions}</Actions> : null}
+          <Actions>
+            {actions}
+            <ThemeToggle />
+          </Actions>
         </TopBar>
         <Content $orbitClearance={Boolean(orbit)}>{children}</Content>
       </Main>

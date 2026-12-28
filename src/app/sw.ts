@@ -71,11 +71,11 @@ self.addEventListener('push', (event: PushEvent) => {
     try {
       return event.data?.json() ?? {};
     } catch {
-      return { title: 'StreetServe', body: event.data?.text() ?? '' };
+      return { title: 'StreetServes', body: event.data?.text() ?? '' };
     }
   })();
   event.waitUntil(
-    self.registration.showNotification(data.title ?? 'StreetServe', {
+    self.registration.showNotification(data.title ?? 'StreetServes', {
       body: data.body ?? '',
       icon: '/icons/icon.svg',
       badge: '/icons/icon.svg',

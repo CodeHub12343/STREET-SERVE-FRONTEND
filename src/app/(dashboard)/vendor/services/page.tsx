@@ -1,7 +1,9 @@
 'use client';
 
 import styled from 'styled-components';
-import { BookingHours, ServicesManager, VendorBusinessGate } from '@/features/vendor';
+import { BookingHours } from '@/features/vendor/components/BookingHours';
+import { ServicesManager } from '@/features/vendor/components/ServicesManager';
+import { VendorBusinessGate } from '@/features/vendor/components/VendorBusinessGate';
 import { useBusinessModules } from '@/features/business/hooks/useBusinessModules';
 import { useRequireRole } from '@/lib/auth/guards';
 

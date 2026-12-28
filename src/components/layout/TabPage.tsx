@@ -13,6 +13,7 @@
 import type { ReactNode } from 'react';
 import styled from 'styled-components';
 import { BackLink } from '@/components/navigation/BackLink';
+import { ThemeToggle } from '@/components/primitives/ThemeToggle';
 
 export interface TabPageProps {
   title: string;
@@ -32,7 +33,10 @@ export function TabPage({ title, actions, backHref, backLabel, children }: TabPa
           {backHref ? <BackLink href={backHref} label={backLabel ?? 'Back'} /> : null}
           <h1>{title}</h1>
         </Lead>
-        {actions ? <Actions>{actions}</Actions> : null}
+        <Actions>
+          {actions}
+          <ThemeToggle />
+        </Actions>
       </Header>
       <Content>{children}</Content>
     </Root>

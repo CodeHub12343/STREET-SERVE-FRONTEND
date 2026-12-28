@@ -22,38 +22,51 @@ import type {
   WishlistSubject,
 } from '../types';
 
-const DEMO_WISHLIST: WishlistItem[] = [
-  {
-    id: 'w1',
-    subjectType: 'menu_item',
-    subjectId: 'm1',
-    label: 'Birria Tacos (3)',
-    businessId: 'biz_taco',
-    notified: false,
-    createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
-  },
-];
+/**
+ * Demo fixtures, emptied at build time in a non-demo build (the inline env check folds to `false`,
+ * so the literals never reach a production bundle — see lib/demo.ts).
+ */
+const DEMO_WISHLIST: WishlistItem[] =
+  process.env.NEXT_PUBLIC_MAP_DEMO === 'true'
+    ? [
+        {
+          id: 'w1',
+          subjectType: 'menu_item',
+          subjectId: 'm1',
+          label: 'Birria Tacos (3)',
+          businessId: 'biz_taco',
+          notified: false,
+          createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+        },
+      ]
+    : [];
 
-const DEMO_CARDS: LoyaltyCard[] = [
-  {
-    businessId: 'biz_taco',
-    stamps: 7,
-    stampsRequired: 10,
-    rewardDescription: 'A free taco plate',
-    active: true,
-    lifetimeStamps: 17,
-  },
-];
+const DEMO_CARDS: LoyaltyCard[] =
+  process.env.NEXT_PUBLIC_MAP_DEMO === 'true'
+    ? [
+        {
+          businessId: 'biz_taco',
+          stamps: 7,
+          stampsRequired: 10,
+          rewardDescription: 'A free taco plate',
+          active: true,
+          lifetimeStamps: 17,
+        },
+      ]
+    : [];
 
-const DEMO_REWARDS: LoyaltyReward[] = [
-  {
-    id: 'r1',
-    businessId: 'biz_taco',
-    description: 'A free taco plate',
-    code: 'K7RQ2MNX',
-    earnedAt: new Date(Date.now() - 86_400_000).toISOString(),
-  },
-];
+const DEMO_REWARDS: LoyaltyReward[] =
+  process.env.NEXT_PUBLIC_MAP_DEMO === 'true'
+    ? [
+        {
+          id: 'r1',
+          businessId: 'biz_taco',
+          description: 'A free taco plate',
+          code: 'K7RQ2MNX',
+          earnedAt: new Date(Date.now() - 86_400_000).toISOString(),
+        },
+      ]
+    : [];
 
 // ─── 7.2 wish lists ────────────────────────────────────────────────────────────────────────
 
@@ -101,7 +114,9 @@ export function useLoyaltyRewards() {
   return useQuery<LoyaltyReward[]>({
     queryKey: keys.loyaltyRewards,
     queryFn: () =>
-      isMapDemo ? Promise.resolve(DEMO_REWARDS) : api.get<LoyaltyReward[]>(endpoints.loyaltyRewards),
+      isMapDemo
+        ? Promise.resolve(DEMO_REWARDS)
+        : api.get<LoyaltyReward[]>(endpoints.loyaltyRewards),
     staleTime: 30_000,
   });
 }
@@ -141,7 +156,11 @@ export function useRedeemReward(businessId: string) {
   return useMutation({
     mutationFn: (code: string) =>
       isMapDemo
-        ? Promise.resolve({ id: 'r1', description: 'A free taco plate', redeemedAt: new Date().toISOString() })
+        ? Promise.resolve({
+            id: 'r1',
+            description: 'A free taco plate',
+            redeemedAt: new Date().toISOString(),
+          })
         : api.post<{ id: string; description: string; redeemedAt: string }>(
             endpoints.businessLoyaltyRedeem(businessId),
             { code },

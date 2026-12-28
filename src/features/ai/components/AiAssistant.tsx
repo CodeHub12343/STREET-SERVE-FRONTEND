@@ -19,6 +19,7 @@ import { endpoints } from '@/lib/api/endpoints';
 import { keys } from '@/lib/query/keys';
 import { isMapDemo } from '@/lib/env';
 import { demoAiRecs } from '@/lib/demo';
+import { Sparkles as SparklesIcon } from 'lucide-react';
 
 interface AiRec {
   id: string;
@@ -77,7 +78,7 @@ export function AiAssistant() {
   return (
     <TabPage title="AI Assistant">
       {!rec ? (
-        <EmptyState icon="✨" title="You’re all caught up" description="New suggestions appear as you sell. Check back later." />
+        <EmptyState icon={<SparklesIcon size={28} strokeWidth={1.75} />} title="You’re all caught up" description="New suggestions appear as you sell. Check back later." />
       ) : (
         <Card>
           <Badge><Sparkles size={14} aria-hidden /> Suggestion {index + 1} of {list.length}</Badge>

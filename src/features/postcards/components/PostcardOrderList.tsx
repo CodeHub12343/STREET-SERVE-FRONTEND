@@ -234,7 +234,7 @@ const LinkButton = styled.button`
   padding: 0;
   border: 0;
   background: none;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
   font-family: inherit;
   font-size: ${({ theme }) => theme.typography.scale[1]}px;
   font-weight: 600;

@@ -61,13 +61,13 @@ export function InstallPrompt() {
   if (!show) return null;
 
   return (
-    <Card role="dialog" aria-label="Install StreetServe">
+    <Card role="dialog" aria-label="Install StreetServes">
       <Close type="button" aria-label="Dismiss" onClick={dismiss}>
         <X size={16} />
       </Close>
       <Icon aria-hidden>{deferred ? <Download size={22} /> : <Share size={22} />}</Icon>
       <div>
-        <Title>Add StreetServe to your home screen</Title>
+        <Title>Add StreetServes to your home screen</Title>
         {deferred ? (
           <Body>Install for one-tap access, offline maps, and push alerts.</Body>
         ) : (
@@ -120,7 +120,7 @@ const Icon = styled.span`
   height: 44px;
   flex: none;
   border-radius: ${({ theme }) => theme.radius.control}px;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
   background: ${({ theme }) => `color-mix(in srgb, ${theme.color.accentPrimary} 14%, transparent)`};
 `;
 const Title = styled.p`

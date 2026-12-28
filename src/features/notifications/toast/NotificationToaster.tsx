@@ -459,7 +459,7 @@ const Flag = styled.span`
   letter-spacing: 0.04em;
   padding: 2px 6px;
   border-radius: 999px;
-  color: ${({ theme }) => theme.color.statusDanger};
+  color: ${({ theme }) => theme.color.statusDangerText};
   background: ${({ theme }) => `color-mix(in srgb, ${theme.color.statusDanger} 14%, transparent)`};
 `;
 const Body = styled.p`

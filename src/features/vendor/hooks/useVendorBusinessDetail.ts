@@ -28,6 +28,10 @@ export interface VendorBusinessDetail {
   serviceArea?: [number, number] | null;
   serviceRadiusM?: number | null;
   travelFeeCents?: number | null;
+  /** Shown in the profile's About section; also what makes the profile listable for search. */
+  description?: string | null;
+  /** Phase 9 — owner-declared home city (closed list), for the local landing pages. */
+  homeCity?: string | null;
   payoutAccountLinked: boolean;
   /** False when the category requires a licence and none is approved yet. */
   canGoLive: boolean;

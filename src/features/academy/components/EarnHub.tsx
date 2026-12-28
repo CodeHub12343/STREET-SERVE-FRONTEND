@@ -22,6 +22,7 @@ import { ErrorState } from '@/components/feedback/ErrorState';
 import { formatCents } from '@/lib/money';
 import { useEarnFeed } from '../hooks/useAcademy';
 import type { Opportunity, OpportunityKind } from '../types';
+import { Search as SearchIcon } from 'lucide-react';
 
 const KIND_LABEL: Record<OpportunityKind, string> = {
   consignment: 'Sell stock',
@@ -90,7 +91,7 @@ export function EarnHub() {
 
       {data.items.length === 0 ? (
         <EmptyState
-          icon="🔍"
+          icon={<SearchIcon size={28} strokeWidth={1.75} />}
           title="Nothing available right now"
           description="New stock and gigs appear through the day. Check back shortly."
         />
@@ -229,7 +230,7 @@ const ProfileNudge = styled(Link)`
     `color-mix(in srgb, ${theme.color.accentPrimary} 12%, ${theme.color.surfaceRaised})`};
   border: 1px solid
     ${({ theme }) => `color-mix(in srgb, ${theme.color.accentPrimary} 28%, transparent)`};
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
   text-decoration: none;
 `;
 const NudgeText = styled.span`

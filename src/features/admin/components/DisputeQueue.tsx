@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/feedback/Skeleton';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { formatCents } from '@/lib/money';
 import { useDisputes } from '../hooks/useAdmin';
+import { Scale as ScaleIcon } from 'lucide-react';
 
 export function DisputeQueue() {
   const router = useRouter();
@@ -19,7 +20,7 @@ export function DisputeQueue() {
   const open = (disputes ?? []).filter((d) => d.status !== 'resolved');
 
   if (isLoading) return <Wrap><Skeleton $h="96px" $radius={16} /><Skeleton $h="96px" $radius={16} /></Wrap>;
-  if (open.length === 0) return <EmptyState icon="⚖️" title="No open disputes" description="Resolved cases are archived; the queue is clear." />;
+  if (open.length === 0) return <EmptyState icon={<ScaleIcon size={28} strokeWidth={1.75} />} title="No open disputes" description="Resolved cases are archived; the queue is clear." />;
 
   return (
     <Wrap>

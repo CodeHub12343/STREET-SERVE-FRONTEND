@@ -34,6 +34,7 @@ import {
   usePostedJobs,
   type PostedJob,
 } from '../hooks/useEmployerJobs';
+import { Wrench as WrenchIcon } from 'lucide-react';
 
 export function EmployerJobs({ businessId }: { businessId: string }) {
   const { show } = useToast();
@@ -130,7 +131,7 @@ export function EmployerJobs({ businessId }: { businessId: string }) {
     >
       {list.length === 0 ? (
         <EmptyState
-          icon="🛠️"
+          icon={<WrenchIcon size={28} strokeWidth={1.75} />}
           title="No gigs posted yet"
           description="Post a shift and nearby workers can claim it, check in on site, and get paid the same day."
           action={<Button onClick={() => setComposing(true)}>Post your first gig</Button>}

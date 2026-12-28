@@ -237,7 +237,7 @@ const Closed = styled.span`
 `;
 const ErrorText = styled.p`
   font-size: 13px;
-  color: ${({ theme }) => theme.color.statusDanger};
+  color: ${({ theme }) => theme.color.statusDangerText};
 `;
 const Hint = styled.p`
   font-size: 13px;

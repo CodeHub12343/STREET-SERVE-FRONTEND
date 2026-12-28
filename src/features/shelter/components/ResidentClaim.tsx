@@ -74,7 +74,7 @@ export function ResidentClaim() {
       </form>
 
       <Help>
-        Don’t have a code? Any StreetServe shelter partner can enroll you in person — it takes a
+        Don’t have a code? Any StreetServes shelter partner can enroll you in person — it takes a
         couple of minutes and you don’t need ID or a bank account.
       </Help>
     </Wrap>

@@ -19,13 +19,22 @@ export const isLive = launchState === 'live';
 export const marketingConfig = {
   launchState,
   isLive,
-  launchCity: 'Modesto, CA',
+  /**
+   * The pilot market (client decision C5, 22 Dec 2026): Silicon Valley, where the Great Ice Cream
+   * Giveaway runs. It was Modesto, CA, which contradicted the campaign on the same page.
+   */
+  launchCity: 'Silicon Valley, CA',
   /**
    * The coverage claim shown to the public. It used to be the launch city spelled out in six
    * separate strings, so widening the footprint meant editing six lines and missing one — the
-   * footer and the hero could disagree about where StreetServe actually operates. One value now.
+   * footer and the hero could disagree about where StreetServes actually operates. One value now.
    */
-  coverage: 'all states Nationwide',
+  /**
+   * Was "all states Nationwide" — false: StreetServes operates in one pilot area. Widen this only
+   * when vendors are actually live in the new area. A copy-rule test (src/test/copyClaims.test.ts)
+   * forbids "Nationwide" anywhere in marketing copy so the claim cannot quietly come back.
+   */
+  coverage: 'Silicon Valley, CA',
   /**
    * Where every public contact route lands: the footer's Contact link, the partner/investor
    * enquiry CTAs, and the sponsorship page. Single value so a change of inbox is one edit, not a
@@ -48,12 +57,12 @@ export const marketingConfig = {
    */
   announcement: isLive
     ? {
-        message: '🗺️ StreetServe is live in all states Nationwide — open the map and see who’s out right now.',
-        dismissKey: 'ss-banner-live-modesto',
+        message: 'StreetServes is live in Silicon Valley, CA — open the map and see who’s out right now.',
+        dismissKey: 'ss-banner-live-silicon-valley',
       }
     : {
-        message: '🚀 Launching first in Modesto, CA — pre-register to be first in line.',
-        dismissKey: 'ss-banner-launch-modesto',
+        message: 'Launching first in Silicon Valley, CA — pre-register to be first in line.',
+        dismissKey: 'ss-banner-launch-silicon-valley',
       },
   /** LP-5 replaces this with the on-page pre-registration wizard (?register=1). */
   primaryCtaHref: '#cta',

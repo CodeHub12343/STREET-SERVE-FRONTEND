@@ -5,6 +5,7 @@
  * and rendering, which is what makes this unit-testable and pausable for free.
  */
 import type { LngLat } from '@/types';
+import type { IconName } from '@/components/primitives/Icon';
 import {
   cardCues,
   chipCues,
@@ -21,7 +22,7 @@ import {
 export interface VendorFrame {
   id: string;
   name: string;
-  emoji: string;
+  icon: IconName;
   category: string;
   rating: string;
   status: SimStatus;
@@ -156,7 +157,7 @@ export class SimulationDirector {
       return {
         id: v.id,
         name: v.name,
-        emoji: v.emoji,
+        icon: v.icon,
         category: v.category,
         rating: v.rating,
         status: v.status,

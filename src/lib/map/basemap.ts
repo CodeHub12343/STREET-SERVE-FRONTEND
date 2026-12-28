@@ -1,5 +1,5 @@
 /**
- * StreetServe basemap restyler (MAP_REDESIGN_SPECIFICATION §3).
+ * StreetServes basemap restyler (MAP_REDESIGN_SPECIFICATION §3).
  *
  * Repaints `streets-v12` into the Paper / Ink palettes at runtime instead of forking a style in
  * Mapbox Studio. Chosen deliberately over `mapbox://styles/mapbox/standard`: Standard is a *closed*

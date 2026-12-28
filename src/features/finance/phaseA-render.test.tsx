@@ -59,7 +59,7 @@ describe('A-2 funds availability (demo mode)', () => {
     expect(screen.getAllByText(/held 3 days/i).length).toBeGreaterThanOrEqual(2);
 
     // Cash is explained as uncollected, with the honest reason.
-    expect(screen.getByText(/never came through StreetServe/i)).toBeInTheDocument();
+    expect(screen.getByText(/never came through StreetServes/i)).toBeInTheDocument();
 
     // And there's a next step the seller can actually take.
     expect(screen.getByText('Verify your identity to shorten the hold')).toBeInTheDocument();

@@ -185,6 +185,6 @@ const More = styled.button`
   padding: 0;
   font-size: 12px;
   font-weight: 700;
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
   cursor: pointer;
 `;

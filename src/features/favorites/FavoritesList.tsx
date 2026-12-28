@@ -17,7 +17,8 @@ import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { keys } from '@/lib/query/keys';
 import { isMapDemo } from '@/lib/env';
-import { DEMO_BUSINESSES } from '@/lib/demo';
+import { demoBusinesses } from '@/lib/demo';
+import { Star as StarIcon } from 'lucide-react';
 
 interface Favorite {
   id: string;
@@ -33,7 +34,7 @@ export function FavoritesList() {
     queryKey: keys.favorites,
     queryFn: () =>
       isMapDemo
-        ? Promise.resolve(DEMO_BUSINESSES.slice(0, 3).map((b) => ({ id: b.id, name: b.name, logoUrl: b.logoUrl, status: b.status, locationLine: b.locationLine })))
+        ? Promise.resolve(demoBusinesses().slice(0, 3).map((b) => ({ id: b.id, name: b.name, logoUrl: b.logoUrl, status: b.status, locationLine: b.locationLine })))
         : api.get<Favorite[]>(endpoints.favorites),
     staleTime: isMapDemo ? Infinity : 15_000,
   });
@@ -43,7 +44,7 @@ export function FavoritesList() {
       {isLoading ? (
         <List><Skeleton $h="72px" $radius={16} /><Skeleton $h="72px" $radius={16} /></List>
       ) : !favorites || favorites.length === 0 ? (
-        <EmptyState icon="⭐" title="No favorites yet" description="Follow a business to see it here with live status." action={<Button size="compact" onClick={() => router.push('/map')}>Explore the map</Button>} />
+        <EmptyState icon={<StarIcon size={28} strokeWidth={1.75} />} title="No favorites yet" description="Follow a business to see it here with live status." action={<Button size="compact" onClick={() => router.push('/map')}>Explore the map</Button>} />
       ) : (
         <List>
           {favorites.map((f) => (

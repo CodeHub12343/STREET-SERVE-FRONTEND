@@ -18,7 +18,8 @@ import {
   FileSignature,
   MailWarning,
   Image as ImageIcon,
-} from 'lucide-react';
+  IceCream2,
+  GraduationCap, HandCoins, Car } from 'lucide-react';
 import { DashboardShell, type NavItem } from '@/components/layout/DashboardShell';
 import { OrbitNav, OrbitDockButton, OrbitDockSlot } from '@/components/navigation';
 import { RoleSwitcher } from '@/features/identity';
@@ -35,6 +36,10 @@ const NAV: NavItem[] = [
   // Counts are attached at render from the live overview — see `navWithCounts` below.
   { href: '/admin/shelters', label: 'Shelters', icon: <Home size={18} /> },
   { href: '/admin/sponsors', label: 'Sponsors', icon: <Megaphone size={18} /> },
+  { href: '/admin/campaigns', label: 'Ice Cream Giveaway', icon: <IceCream2 size={18} /> },
+  { href: '/admin/youth-interest', label: 'Future Entrepreneurs', icon: <GraduationCap size={18} /> },
+  { href: '/admin/share-rewards', label: 'Sharing Rewards', icon: <HandCoins size={18} /> },
+  { href: '/admin/transport', label: 'Rideshare', icon: <Car size={18} /> },
   // Â§43/Â§60.3 â€” approvals, opened cities, eligible categories: the three RTO compliance switches.
   { href: '/admin/rto', label: 'Rent to Own', icon: <FileSignature size={18} /> },
   // 7.1 â€” contractual notices (Â§38/Â§49/Â§53) that reached nobody. A compliance queue, not a log.

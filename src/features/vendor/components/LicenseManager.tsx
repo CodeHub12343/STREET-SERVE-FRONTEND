@@ -19,6 +19,7 @@ import { useToast } from '@/components/feedback/ToastProvider';
 import { uploadImage } from '@/lib/upload';
 import { useLicenseDocuments, useSubmitLicense, type LicenseStatus } from '../hooks/useLicenseDocuments';
 import { useVendorBusinessDetail } from '../hooks/useVendorBusinessDetail';
+import { FileText as FileTextIcon } from 'lucide-react';
 
 const STATUS_META: Record<LicenseStatus, { label: string; icon: React.ReactNode; tone: LicenseStatus }> = {
   pending: { label: 'Pending review', icon: <Clock size={16} />, tone: 'pending' },
@@ -96,7 +97,7 @@ export function LicenseManager({ businessId }: { businessId: string }) {
           <Skeleton $h="72px" $radius={16} />
         ) : !docs || docs.length === 0 ? (
           <EmptyState
-            icon="📄"
+            icon={<FileTextIcon size={28} strokeWidth={1.75} />}
             title="Nothing submitted yet"
             description="Once you upload a license it’ll appear here with its review status."
           />

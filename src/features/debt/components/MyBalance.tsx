@@ -18,6 +18,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { formatCents } from '@/lib/money';
 import { TrustBenefits } from '@/features/finance';
 import { useCreditStatus, useMyDebts, useRepayDebt } from '../hooks/useDebt';
+import { CheckCircle2 as CheckCircle2Icon } from 'lucide-react';
 
 const ORIGIN_LABEL: Record<string, string> = {
   cash_sale: 'Cash sale',
@@ -101,7 +102,7 @@ export function MyBalance() {
 
       {open.length === 0 && cleared.length === 0 ? (
         <EmptyState
-          icon="✅"
+          icon={<CheckCircle2Icon size={28} strokeWidth={1.75} />}
           title="Nothing owed"
           description="When you take cash for a sale, the hub’s share shows up here and comes out of your next card sale."
         />

@@ -59,6 +59,13 @@ const Root = styled.span<{ $status: StatusKey; $size: 'sm' | 'md' }>`
   background: ${({ theme, $status }) =>
     `color-mix(in srgb, ${theme.status($status)} 16%, transparent)`};
 
+  /* Never shrink: in a tight row a shrinking chip collapsed its icon to 0px wide (a global
+     svg max-width: 100% follows the squeezed wrapper), so the status icon silently vanished. */
+  flex: none;
+  > span {
+    display: inline-flex;
+    flex: none;
+  }
   svg {
     flex: none;
   }

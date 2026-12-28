@@ -27,6 +27,7 @@ import {
   useRecentContributions,
   useUpdateFundSettings,
 } from '../hooks/usePayForward';
+import { Handshake as HandshakeIcon } from 'lucide-react';
 
 /** Matches the backend's allowed set. "Never" is not offered — ADR-005 §6. */
 const EXPIRY_OPTIONS = [
@@ -50,7 +51,7 @@ export function CommunityImpactPanel({ businessId }: { businessId: string }) {
   if (!fund) {
     return (
       <EmptyState
-        icon="🤝"
+        icon={<HandshakeIcon size={28} strokeWidth={1.75} />}
         title="Pay It Forward isn’t switched on"
         description="Turn it on from Modules to let customers leave money for the next person who needs it."
       />
@@ -74,7 +75,7 @@ export function CommunityImpactPanel({ businessId }: { businessId: string }) {
         <HeroLabel>Available in the fund</HeroLabel>
         <HeroAmount className="tnum">{formatCents(fund.balanceCents)}</HeroAmount>
         <HeroNote>
-          Held by StreetServe for your customers. It isn&rsquo;t your money and can&rsquo;t be paid
+          Held by StreetServes for your customers. It isn&rsquo;t your money and can&rsquo;t be paid
           out — it can only cover an order here.
         </HeroNote>
       </Hero>

@@ -9,6 +9,8 @@
  * share action (Web Share API → clipboard fallback).
  */
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Icon as Glyph } from '@/components/primitives/Icon';
+import type { IconName } from '@/components/primitives/Icon';
 import styled, { css } from 'styled-components';
 import { Button } from '@/components/primitives/Button';
 import { Input } from '@/components/primitives/Input';
@@ -29,11 +31,11 @@ export interface PreRegistrationWizardProps {
 type Step = 'role' | 'details' | 'done';
 type Outcome = { kind: 'created'; position: number | null } | { kind: 'duplicate' };
 
-const roles: { key: PreregRole; icon: string; title: string; body: string }[] = [
-  { key: 'customer', icon: '🧭', title: 'Customer', body: 'Find food & services near me' },
-  { key: 'vendor', icon: '🚚', title: 'Vendor', body: 'I run a mobile business' },
-  { key: 'seller', icon: '💼', title: 'Seller', body: 'I want to start earning' },
-  { key: 'hub', icon: '🏪', title: 'Business / Hub', body: 'I supply or host inventory' },
+const roles: { key: PreregRole; icon: IconName; title: string; body: string }[] = [
+  { key: 'customer', icon: 'compass', title: 'Customer', body: 'Find food & services near me' },
+  { key: 'vendor', icon: 'truck', title: 'Vendor', body: 'I run a mobile business' },
+  { key: 'seller', icon: 'briefcase', title: 'Seller', body: 'I want to start earning' },
+  { key: 'hub', icon: 'store', title: 'Business / Hub', body: 'I supply or host inventory' },
 ];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -100,7 +102,7 @@ export function PreRegistrationWizard({
       email: email.trim(),
       ...(phone.trim() ? { phone: phone.trim() } : {}),
       intendedRole: role ?? 'customer',
-      citySlug: 'modesto-ca',
+      citySlug: 'silicon-valley-ca',
       ...(utmCode ? { utmCode } : {}),
     });
     setSubmitting(false);
@@ -134,10 +136,10 @@ export function PreRegistrationWizard({
 
   const share = async () => {
     const url = `${window.location.origin}/?register=1`;
-    const text = 'I just claimed my spot on StreetServe — the live map of the mobile economy.';
+    const text = 'I just claimed my spot on StreetServes — the live map of the mobile economy.';
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'StreetServe', text, url });
+        await navigator.share({ title: 'StreetServes', text, url });
         track('prereg_share', { method: 'web-share' });
       } else {
         await navigator.clipboard.writeText(`${text} ${url}`);
@@ -164,7 +166,9 @@ export function PreRegistrationWizard({
           <RoleGrid>
             {roles.map((r) => (
               <RoleCard key={r.key} type="button" onClick={() => pickRole(r.key)}>
-                <RoleIcon aria-hidden>{r.icon}</RoleIcon>
+                <RoleIcon aria-hidden>
+                  <Glyph name={r.icon} size={26} />
+                </RoleIcon>
                 <div>
                   <RoleTitle>{r.title}</RoleTitle>
                   <RoleBody>{r.body}</RoleBody>
@@ -178,7 +182,10 @@ export function PreRegistrationWizard({
           <Form onSubmit={(e) => void submit(e)} noValidate>
             {role && (
               <RolePill>
-                <span aria-hidden>{roles.find((r) => r.key === role)?.icon}</span>
+                {(() => {
+                  const icon = roles.find((r) => r.key === role)?.icon;
+                  return icon ? <Glyph name={icon} size={16} /> : null;
+                })()}
                 {roles.find((r) => r.key === role)?.title}
                 <ChangeRole type="button" onClick={() => setStep('role')}>
                   Change
@@ -334,8 +341,8 @@ const RoleCard = styled.button`
 `;
 
 const RoleIcon = styled.span`
-  font-size: 26px;
-  line-height: 1;
+  display: inline-flex;
+  color: ${({ theme }) => theme.color.accentPrimaryText};
 `;
 
 const RoleTitle = styled.p`

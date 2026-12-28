@@ -22,6 +22,7 @@ import { formatCents } from '@/lib/money';
 import { useHubInventoryMap } from '@/features/livemap/hooks/useMapLayers';
 import type { InventoryHolder } from '@/features/livemap/types';
 import type { MapMarker } from '@/components/map/Map';
+import { Package as PackageIcon } from 'lucide-react';
 
 // Mapbox GL touches `window` at import time.
 /** Named `HubMap`, not `Map`: a module-level `const Map` shadows the global for the whole file. */
@@ -102,7 +103,7 @@ export function HubInventoryMap({ hubId }: { hubId: string }) {
   if (data.holders.length === 0) {
     return (
       <EmptyState
-        icon="📦"
+        icon={<PackageIcon size={28} strokeWidth={1.75} />}
         title="No stock is out right now"
         description="When a seller checks out inventory, you’ll see where it is here."
       />

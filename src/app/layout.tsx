@@ -5,6 +5,7 @@
  */
 import type { Metadata, Viewport } from 'next';
 import { Inter, Inter_Tight } from 'next/font/google';
+import { SITE_URL } from '@/lib/site';
 import { Providers } from './providers';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -15,20 +16,22 @@ const interTight = Inter_Tight({
 });
 
 export const metadata: Metadata = {
+  // Resolves every relative URL in page metadata (OG images, canonicals) against the real origin.
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'StreetServe',
-    template: '%s · StreetServe',
+    default: 'StreetServes',
+    template: '%s · StreetServes',
   },
   description:
     'The real-time marketplace connecting mobile vendors, street sellers, and communities. See good, do good.',
-  applicationName: 'StreetServe',
+  applicationName: 'StreetServes',
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'StreetServe' },
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'StreetServes' },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0E0F12' },
+    { media: '(prefers-color-scheme: dark)', color: '#111827' },
     { media: '(prefers-color-scheme: light)', color: '#FAFAF9' },
   ],
   width: 'device-width',

@@ -1,7 +1,11 @@
 import withSerwistInit from '@serwist/next';
+import { assertNoDemoInProduction } from './config/demoGuard.mjs';
+
+// Fail the build, not the public: demo data must never reach production (config/demoGuard.mjs).
+assertNoDemoInProduction(process.env);
 
 /**
- * StreetServe Next.js config.
+ * StreetServes Next.js config.
  * - `compiler.styledComponents` enables the styled-components SWC transform (SSR display
  *   names + consistent class hashing) required by the App Router registry — see
  *   NEXTJS_ARCHITECTURE.md §4.1.

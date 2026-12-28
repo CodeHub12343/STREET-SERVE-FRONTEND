@@ -28,6 +28,10 @@ const SRC = join(process.cwd(), 'src');
 const EXTERNALLY_REACHED = new Map<string, string>([
   ['/payouts/complete', 'Stripe Connect redirects here after onboarding (CONNECT_RETURN_URL).'],
   ['/payouts/refresh', 'Stripe Connect redirects here when a link expires (CONNECT_REFRESH_URL).'],
+  [
+    '/verify/complete',
+    'The identity-verification provider redirects here after the user finishes a check (backend KYC_RETURN_URL).',
+  ],
   // `/sign-in` and `/sign-up` are catch-all routes (`[[...rest]]`), so they are already excluded
   // as dynamic and must NOT be listed here — the honesty check below would fail on them.
   ['/welcome', 'The unauthenticated landing target, reached before any in-app nav exists.'],

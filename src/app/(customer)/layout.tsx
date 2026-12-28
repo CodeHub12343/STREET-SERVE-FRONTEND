@@ -7,14 +7,16 @@
  * Guarded by useRequireAuth (UX only). The shell is phone-styled at every width, so the orbit
  * stays on at desktop too (showOnDesktop) and the dock caps at the shell's 560px column.
  */
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import styled from 'styled-components';
-import { Star, User, Wallet, Settings, LifeBuoy, MessageCircle, Map, Receipt, FileSignature } from 'lucide-react';
+import { Star, User, Wallet, Settings, LifeBuoy, MessageCircle, Map, Receipt, FileSignature, HandCoins, Car } from 'lucide-react';
 import { OrbitNav, OrbitDockButton, OrbitDockSlot } from '@/components/navigation';
 import { ModeSwitchRow, useHasMultipleModes } from '@/features/identity';
 import { NotificationBell } from '@/features/notifications';
+import { ShareRefCapture } from '@/features/sharing/components/ShareRefCapture';
 import { useRequireAuth } from '@/lib/auth/guards';
+import { isPublicCustomerPath } from '@/lib/auth/publicPaths';
 
 /** Focused flows (wave/queue/order + business sub-actions) render full-screen without the nav. */
 function isFlowRoute(pathname: string): boolean {
@@ -46,6 +48,9 @@ const ORBIT_ITEMS = [
    * with the destinations, not with the account plumbing.
    */
   { href: '/rto', label: 'Rent to Own', icon: <FileSignature size={18} /> },
+  /** Phase 3 — rideshare. Shown everywhere; the server's city gate decides whether booking is open. */
+  { href: '/ride', label: 'Ride', icon: <Car size={18} /> },
+  { href: '/earn-by-sharing', label: 'Earn by sharing', icon: <HandCoins size={18} /> },
   { href: '/profile', label: 'Profile', icon: <User size={18} /> },
   { href: '/profile/wallet', label: 'Wallet', icon: <Wallet size={18} /> },
   { href: '/settings', label: 'Settings', icon: <Settings size={18} /> },
@@ -57,17 +62,30 @@ export default function CustomerLayout({ children }: { children: ReactNode }) {
   const hasMultipleModes = useHasMultipleModes();
   // The map owns the whole viewport and scrolls nothing; every other tab is a normal scroll page.
   const isFullViewport = pathname.startsWith('/map');
-  // Map browse is a public read (middleware public matcher + landing "Explore the live map" CTA);
-  // every other customer tab requires a session. Actions on the map still gate server-side.
-  useRequireAuth(!pathname.startsWith('/map'));
+  // Map browse and business profiles are public reads (middleware public matcher, the landing
+  // "Explore the live map" CTA, and — Phase 9 — the sitemap, which lists profiles). Every other
+  // customer tab requires a session. Actions still gate: ordering, waving and following each need a
+  // session server-side, and their own screens send a signed-out visitor to sign in.
+  useRequireAuth(!isPublicCustomerPath(pathname));
 
   if (isFlowRoute(pathname)) {
     // Full-screen focused flow — no nav (each flow screen owns its own layout).
-    return <>{children}</>;
+    return (
+      <>
+        <Suspense fallback={null}>
+          <ShareRefCapture />
+        </Suspense>
+        {children}
+      </>
+    );
   }
 
   return (
     <Shell $fixed={isFullViewport}>
+      {/* Phase 7: remembers `?ref=` from a share link and reports the arrival once signed in. */}
+      <Suspense fallback={null}>
+        <ShareRefCapture />
+      </Suspense>
       <Content $fixed={isFullViewport}>{children}</Content>
       <OrbitNav
         items={ORBIT_ITEMS}

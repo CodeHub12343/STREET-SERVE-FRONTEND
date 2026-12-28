@@ -1,6 +1,7 @@
 'use client';
 
-import { QueueManagement, VendorBusinessGate } from '@/features/vendor';
+import { QueueManagement } from '@/features/vendor/components/QueueManagement';
+import { VendorBusinessGate } from '@/features/vendor/components/VendorBusinessGate';
 import { useRequireRole } from '@/lib/auth/guards';
 
 export default function VendorQueuePage() {

@@ -69,7 +69,7 @@ export function RtoDashboard({ id }: { id: string }) {
   return (
     <TabPage title={data.productName} backHref="/orders" backLabel="Back to orders">
       {done ? (
-        <Banner tone="success" title="It’s yours! 🎉">
+        <Banner tone="success" title="It’s yours!">
           You’ve paid this off — ownership has transferred to you.
           {data.proofOfOwnership ? ` Proof: ${data.proofOfOwnership}` : ''}
         </Banner>

@@ -304,5 +304,5 @@ const Locked = styled.span`
   gap: 4px;
   font-size: 11px;
   font-weight: 700;
-  color: ${({ theme }) => theme.color.statusDanger};
+  color: ${({ theme }) => theme.color.statusDangerText};
 `;

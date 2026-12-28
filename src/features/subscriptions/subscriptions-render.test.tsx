@@ -32,7 +32,7 @@ describe('monetization plans screen (demo mode)', () => {
       import('@/lib/money'),
     ]);
     const plans: { name: string; priceCents: number }[] = [
-      { name: 'StreetServe Pro', priceCents: 2999 },
+      { name: 'StreetServes Pro', priceCents: 2999 },
       { name: 'Featured Placement', priceCents: 4999 },
       { name: 'Verified Badge', priceCents: 999 },
       { name: 'AI Marketing Assistant', priceCents: 1999 },
@@ -45,7 +45,7 @@ describe('monetization plans screen (demo mode)', () => {
         <PlansScreen businessId="biz_demo" />
       </Providers>,
     );
-    await waitFor(() => expect(screen.getByText('StreetServe Pro')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('StreetServes Pro')).toBeInTheDocument());
 
     for (const p of plans) {
       expect(screen.getByText(p.name)).toBeInTheDocument();

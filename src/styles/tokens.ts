@@ -7,26 +7,45 @@
 
 export type ThemeMode = 'dark' | 'light';
 
-/** Palette per §2.2. Dark is the default theme (§2.7). */
+/**
+ * Palette per §2.2. Dark is the default theme (§2.7).
+ *
+ * "Bright Night" lift (master spec §4.2, Dec 2026): the client read the old near-black surfaces
+ * (#0E0F12 / #17181C / #1E2027) as "everything looks too dark". Surfaces moved to navy-charcoal so
+ * the app reads as night rather than off, and the three elevation steps separate by hue as well as
+ * value. Every text/surface pair is checked by `contrast.test.ts` (WCAG AA, 4.5:1).
+ */
 const darkColor = {
-  surfaceBase: '#0E0F12',
-  surfaceRaised: '#17181C',
-  surfaceRaised2: '#1E2027',
+  surfaceBase: '#111827',
+  surfaceRaised: '#1A2234',
+  surfaceRaised2: '#23304A',
   textPrimary: '#F4F4F5',
-  textSecondary: '#9C9FA8',
-  textTertiary: '#8A8D96', // lightened from #82858F for WCAG AA (4.5:1) on raised dark surfaces
-  line: 'rgba(156,159,168,.16)',
-  line2: 'rgba(156,159,168,.28)',
-  accentPrimary: '#C4410C', // deepened for WCAG AA: white text on the CTA fill reaches 5.1:1
-  accentSecondary: '#4C8DFF',
+  textSecondary: '#A8B0BF', // lifted with the surfaces: grey-on-grey was most of the "too dark" effect
+  textTertiary: '#94A0B4', // ≥ 4.9:1 on surfaceRaised2
+  line: 'rgba(148,163,184,.22)', // visible card edges on the lifted surfaces
+  line2: 'rgba(148,163,184,.34)',
+  accentPrimary: '#C4410C', // CTA FILL only — white text on it reaches 5.1:1
+  /**
+   * Orange used AS TEXT (links, kickers, active labels). The CTA orange is too dark to read on a
+   * dark surface (3.5:1), so text gets a lighter orange of the same hue. Light mode keeps the CTA
+   * value, which already passes on white.
+   */
+  accentPrimaryText: '#FF7A45',
+  accentSecondary: '#6AA1FF', // lifted from #4C8DFF: link text on surfaceRaised2 reaches 5.1:1
   statusLive: '#22C55E',
   statusWarning: '#FDB022',
-  statusDanger: '#F04438',
+  statusDanger: '#F04438', // FILL (danger button, count badges)
+  /** Danger used as TEXT (errors, warnings in copy). The fill red is 4.2:1 on raised cards. */
+  statusDangerText: '#F97066',
   statusDiscount: '#9B8AFA',
   statusDriving: '#22C55E',
   statusParked: '#4C8DFF',
   statusAway: '#9B8AFA',
-  shadow: '0 20px 60px rgba(0,0,0,.5)',
+  /** Neon is a signal (§4.1): live pins and live counts only, never decoration. */
+  glowLive: '#22D3EE',
+  /** Selected and featured states. */
+  glowAccent: '#A78BFA',
+  shadow: '0 20px 60px rgba(2,6,23,.55)',
 } as const;
 
 const lightColor: Record<keyof typeof darkColor, string> = {
@@ -39,14 +58,18 @@ const lightColor: Record<keyof typeof darkColor, string> = {
   line: 'rgba(91,94,104,.16)',
   line2: 'rgba(91,94,104,.26)',
   accentPrimary: '#C4410C', // deepened for WCAG AA: white text on the CTA fill reaches 5.1:1
+  accentPrimaryText: '#C4410C', // passes on light surfaces as is (4.9:1 on #FAFAF9)
   accentSecondary: '#175CD3', // deepened for WCAG AA: link/tertiary text reaches 5.9:1 on light surfaces
   statusLive: '#17B26A',
   statusWarning: '#F79009',
   statusDanger: '#D92D20',
+  statusDangerText: '#B42318',
   statusDiscount: '#7A5AF8',
   statusDriving: '#17B26A',
   statusParked: '#1E6FFF',
   statusAway: '#7A5AF8',
+  glowLive: '#0891B2',
+  glowAccent: '#7C3AED',
   shadow: '0 20px 50px rgba(20,21,26,.14)',
 };
 

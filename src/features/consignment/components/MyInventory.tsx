@@ -19,6 +19,7 @@ import { Banner } from '@/components/feedback/Banner';
 import { formatCents } from '@/lib/money';
 import { useCheckouts, useCheckoutLifecycle } from '../hooks/useConsignment';
 import type { Checkout } from '../types';
+import { Package as PackageIcon } from 'lucide-react';
 
 function urgency(deadlineIso: string): { label: string; tone: 'ok' | 'warn' | 'danger' } {
   const hrs = (new Date(deadlineIso).getTime() - Date.now()) / 3_600_000;
@@ -57,7 +58,7 @@ export function MyInventory() {
       {isLoading ? (
         <List><Skeleton $h="140px" $radius={16} /><Skeleton $h="140px" $radius={16} /></List>
       ) : active.length === 0 ? (
-        <EmptyState icon="📦" title="Nothing checked out" description="Reserve inventory to start selling." action={<Button size="compact" onClick={() => router.push('/seller')}>Find inventory</Button>} />
+        <EmptyState icon={<PackageIcon size={28} strokeWidth={1.75} />} title="Nothing checked out" description="Reserve inventory to start selling." action={<Button size="compact" onClick={() => router.push('/seller')}>Find inventory</Button>} />
       ) : (
         <List>
           {active.map((c) => (

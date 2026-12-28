@@ -58,7 +58,7 @@ export interface JobApplication {
 export interface Job {
   id: string;
   posterBusinessId: string | null;
-  /** Business name, or "StreetServe" for a platform-posted gig. */
+  /** Business name, or "StreetServes" for a platform-posted gig. */
   employerName: string;
   title: string;
   description: string | null;

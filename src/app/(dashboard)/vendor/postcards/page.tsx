@@ -9,8 +9,20 @@
  */
 import { useState } from 'react';
 import styled from 'styled-components';
-import { PostcardOrderList, PostcardOrderWizard } from '@/features/postcards';
-import { VendorBusinessGate } from '@/features/vendor';
+import { PostcardOrderList } from '@/features/postcards/components/PostcardOrderList';
+import dynamic from 'next/dynamic';
+import { Spinner } from '@/components/feedback/Spinner';
+
+/**
+ * The wizard (area map, artwork upload, checkout) only opens after "New mailing" or an order tap,
+ * so it loads on demand instead of on every visit to the order list (bundle budget, Phase 2).
+ */
+const PostcardOrderWizard = dynamic(
+  () =>
+    import('@/features/postcards/components/PostcardOrderWizard').then((m) => m.PostcardOrderWizard),
+  { ssr: false, loading: () => <Spinner /> },
+);
+import { VendorBusinessGate } from '@/features/vendor/components/VendorBusinessGate';
 import { Button } from '@/components/primitives/Button';
 import { useRequireRole } from '@/lib/auth/guards';
 

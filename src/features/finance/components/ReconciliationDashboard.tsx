@@ -212,7 +212,7 @@ const Mono = styled.code`
   font-size: 12px;
 `;
 const Bad = styled.span`
-  color: ${({ theme }) => theme.color.statusDanger};
+  color: ${({ theme }) => theme.color.statusDangerText};
   font-weight: 700;
 `;
 const List = styled.div`

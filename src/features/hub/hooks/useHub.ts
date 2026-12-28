@@ -9,7 +9,7 @@ import { api } from '@/lib/api/client';
 import { endpoints } from '@/lib/api/endpoints';
 import { keys } from '@/lib/query/keys';
 import { isMapDemo } from '@/lib/env';
-import { DEMO_HUB_BUSINESS_ID, DEMO_PRODUCTS, demoPendingCheckouts, demoSellerCheckouts } from '@/lib/demo';
+import { DEMO_HUB_BUSINESS_ID, demoProducts, demoPendingCheckouts, demoSellerCheckouts } from '@/lib/demo';
 import type { ApprovalPolicy, Holder, HubProduct, PendingCheckout } from '../types';
 
 export interface MyHub {
@@ -76,7 +76,7 @@ export function useHubProducts(hubId: string) {
     queryFn: () => {
       if (isMapDemo) {
         return Promise.resolve(
-          DEMO_PRODUCTS.map((p) => ({
+          demoProducts().map((p) => ({
             id: p.id,
             name: p.name,
             category: p.category,

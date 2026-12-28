@@ -3,7 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { makeQueryClient } from '@/lib/query/queryClient';
-import { DEMO_BUSINESSES } from '@/lib/demo';
+import { demoBusinesses } from '@/lib/demo';
 import type { DemoMenuItem, DemoReview } from '@/lib/demo';
 import type { MenuItem, Review } from './types';
 import { useMenu, useReviews } from './hooks/useBusiness';
@@ -105,7 +105,10 @@ describe('business surfaces without demo mode (A-10)', () => {
     // The compile-time guarantee, restated at runtime so the intent is visible in the suite: these
     // fixtures are MenuItem[] and Review[], not lookalikes. If someone reintroduces a local
     // `DemoMenuItem` shape, `tsc` fails before this does — this is the readable statement of why.
-    const business = DEMO_BUSINESSES[0]!;
+    // Fixtures are only served by a demo build; read them as one would.
+    vi.stubEnv('NEXT_PUBLIC_MAP_DEMO', 'true');
+    const business = demoBusinesses()[0]!;
+    vi.unstubAllEnvs();
     for (const item of business.menu) {
       expect(typeof item.id).toBe('string');
       expect(typeof item.priceCents).toBe('number');

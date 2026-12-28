@@ -29,6 +29,7 @@ import {
   useCurrentCampaign,
   useTopUpCampaign,
 } from '../hooks/useBoost';
+import { Megaphone as MegaphoneIcon } from 'lucide-react';
 
 /** Server caps this at 60. There is no "no deadline" option — ADR-006 §2. */
 const DEADLINE_OPTIONS = [
@@ -74,7 +75,7 @@ export function BoostManagerPanel({ businessId }: { businessId: string }) {
     return (
       <Wrap>
         <EmptyState
-          icon="📣"
+          icon={<MegaphoneIcon size={28} strokeWidth={1.75} />}
           title="Start a marketing campaign"
           description="Ask your customers to help fund a postcard drop in your neighbourhood. If it doesn’t reach the goal, everyone is refunded automatically — you’re never left owing anyone."
         />

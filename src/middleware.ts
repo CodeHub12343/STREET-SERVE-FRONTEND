@@ -16,6 +16,9 @@ const isPublicRoute = createRouteMatcher([
   '/for-vendors',
   '/for-sellers',
   '/legal(.*)',
+  // Site policies — a visitor must be able to read them BEFORE creating an account.
+  '/terms',
+  '/privacy',
   '/sign-in(.*)',
   '/sign-up(.*)',
   '/welcome',
@@ -24,8 +27,14 @@ const isPublicRoute = createRouteMatcher([
   // the rate card behind sign-in guaranteed nobody read it. Paying is guarded in the component,
   // and `POST /sponsors/purchase` is authenticated server-side regardless.
   '/sponsor(.*)', // includes `/sponsor/ice-cream-giveaway` (program-specific sponsor page)
+  '/ice-cream-giveaway(.*)', // public campaign page + registrants' pass links
+  '/future-entrepreneurs', // Phase 8A information page + adult interest list (no enrolment)
+  '/impact/rides', // Phase 4 public ride-fund dashboard (ledger figures, no identities)
+  '/help', // Phase 9 public help centre (FAQ + contact); disputes still need sign-in
+  '/near/(.*)', // Phase 9 local landing pages (only where real listings reach the threshold)
   '/business/(.*)', // public profile + menu
   '/gift/(.*)', // redemption (guest)
+  '/s/(.*)', // Phase 7 share short links: forwards to the API, which records the click
   '/api/health',
   /**
    * Franchise Phase 3: the invite accept page previews publicly (shows brand name + role)

@@ -7,6 +7,7 @@
  * transform/opacity only; the global reduced-motion rule collapses all of it.
  */
 import type { ComponentType } from 'react';
+import { Bell as BellIcon, Heart as HeartIcon } from 'lucide-react';
 import styled, { css, keyframes } from 'styled-components';
 
 export interface DemoProps {
@@ -276,7 +277,7 @@ const heartPop = keyframes`
 const Gift = styled.g<Playing>`
   ${({ $playing }) => anim(giftArc, '2.8s', $playing)}
 `;
-const Heart = styled.text<Playing>`
+const Heart = styled.g<Playing>`
   opacity: 0;
   transform-origin: 188px 22px;
   transform-box: view-box;
@@ -292,8 +293,8 @@ function GiftingDemo({ playing }: DemoProps) {
         <rect x="40" y="26" width="16" height="14" rx="3" fill="var(--demo-accent)" />
         <path d="M40 32h16M48 26v14" stroke="var(--demo-surface)" strokeWidth="1.6" />
       </Gift>
-      <Heart $playing={playing} x="188" y="28" textAnchor="middle" fontSize="14">
-        💜
+      <Heart $playing={playing}>
+        <HeartIcon x={181} y={15} size={14} color="var(--demo-discount)" fill="var(--demo-discount)" aria-hidden />
       </Heart>
     </Frame>
   );
@@ -316,7 +317,7 @@ const Slot = styled.g<Playing>`
   opacity: 0.25;
   ${({ $playing }) => anim(slotConfirm, '2.6s', $playing)}
 `;
-const Bell = styled.text<Playing>`
+const Bell = styled.g<Playing>`
   transform-origin: 196px 40px;
   transform-box: view-box;
   ${({ $playing }) => anim(bellNudge, '2.6s', $playing)}
@@ -333,8 +334,8 @@ function SchedulingDemo({ playing }: DemoProps) {
           TUE
         </text>
       </Slot>
-      <Bell $playing={playing} x="196" y="48" textAnchor="middle" fontSize="20">
-        🔔
+      <Bell $playing={playing}>
+        <BellIcon x={186} y={30} size={20} color="var(--demo-accent)" aria-hidden />
       </Bell>
     </Frame>
   );

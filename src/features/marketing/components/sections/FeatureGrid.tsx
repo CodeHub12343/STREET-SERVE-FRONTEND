@@ -6,6 +6,7 @@
  * idle shows the first frame (animation spec §6). Reveal stagger caps 8 cards at 5 groups.
  */
 import { useEffect, useRef, useState } from 'react';
+import { Icon as Glyph } from '@/components/primitives/Icon';
 import styled, { css } from 'styled-components';
 import { features } from '../../content';
 import { Reveal, RevealItem } from '../../motion/Reveal';
@@ -64,7 +65,9 @@ export function FeatureGrid() {
                     </DemoStage>
                   )}
                   <TitleRow>
-                    <Icon aria-hidden>{card.icon}</Icon>
+                    <Icon aria-hidden>
+                      <Glyph name={card.icon} size={22} />
+                    </Icon>
                     <CardTitle>{card.title}</CardTitle>
                   </TitleRow>
                   <CardBody>{card.body}</CardBody>
@@ -149,8 +152,20 @@ const TitleRow = styled.div`
 `;
 
 const Icon = styled.span`
-  font-size: 20px;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: ${({ theme }) => theme.color.accentPrimaryText};
+  background: linear-gradient(
+    145deg,
+    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(196, 65, 12, 0.22)' : 'rgba(196, 65, 12, 0.12)')},
+    ${({ theme }) => (theme.mode === 'dark' ? 'rgba(76, 141, 255, 0.14)' : 'rgba(23, 92, 211, 0.08)')}
+  );
+  box-shadow: inset 0 0 0 1px ${({ theme }) => theme.color.line2};
 `;
 
 const CardTitle = styled.h3`

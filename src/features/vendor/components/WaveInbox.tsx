@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/feedback/Skeleton';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { useRespondWave, useWaveInbox } from '../hooks/useVendorData';
+import { Hand as HandIcon } from 'lucide-react';
 
 export function WaveInbox({ businessId }: { businessId: string }) {
   const { show } = useToast();
@@ -22,7 +23,7 @@ export function WaveInbox({ businessId }: { businessId: string }) {
 
   if (isLoading) return <List><Skeleton $h="96px" $radius={16} /><Skeleton $h="96px" $radius={16} /></List>;
   if (!waves || waves.length === 0) {
-    return <EmptyState icon="👋" title="No wave-downs right now" description="When someone waves you down, they’ll show up here with a countdown." />;
+    return <EmptyState icon={<HandIcon size={28} strokeWidth={1.75} />} title="No wave-downs right now" description="When someone waves you down, they’ll show up here with a countdown." />;
   }
 
   return (

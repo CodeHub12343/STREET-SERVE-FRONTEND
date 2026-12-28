@@ -12,12 +12,13 @@ import { endpoints } from '@/lib/api/endpoints';
 import { keys } from '@/lib/query/keys';
 import { bboxKey } from '@/lib/geo';
 import { isMapDemo } from '@/lib/env';
-import { DEMO_BUSINESSES } from '@/lib/demo';
+import { demoBusinesses } from '@/lib/demo';
 import { demoModulesFor } from '@/features/business/hooks/useBusinessModules';
 import type { LngLat } from '@/types';
 import type { CategoryTab } from '@/stores/filters.store';
 import type { PinStatus } from '@/components/map/MapPin';
 import type { MapPinData } from '../types';
+import { categoryVisual, TAB_VISUALS } from '@/lib/map/categoryVisual';
 
 /** The backend GET /map/nearby pin shape (livemap.service). Differs from the UI's MapPinData. */
 interface RawPin {
@@ -27,6 +28,8 @@ interface RawPin {
   name: string;
   logoUrl?: string | null;
   categoryId?: string | null;
+  /** Master spec §5.3 — the category's glyph + hue; null for sellers. */
+  categoryVisual?: { glyph: string; hue: string } | null;
   modules?: string[] | null;
   status: 'driving' | 'parked' | 'away_closed';
   /** P-11 — a live arrival estimate, only present while the vendor is actually driving. */
@@ -73,6 +76,7 @@ function toPin(p: RawPin): MapPinData {
     businessId: resolvedBusinessId,
     name: p.name,
     category: p.categoryId ?? 'all',
+    visual: categoryVisual(p.categoryVisual),
     logoUrl: p.logoUrl ?? undefined,
     lngLat: p.location.coordinates,
     status: toPinStatus(p.status),
@@ -97,7 +101,7 @@ export interface NearbyArgs {
 
 function demoPins(category: CategoryTab, search: string): MapPinData[] {
   const q = search.trim().toLowerCase();
-  return DEMO_BUSINESSES.filter(
+  return demoBusinesses().filter(
     (b) =>
       (category === 'all' || b.category === category) &&
       (!q || b.name.toLowerCase().includes(q) || b.category.includes(q)),
@@ -106,6 +110,7 @@ function demoPins(category: CategoryTab, search: string): MapPinData[] {
     businessId: b.id,
     name: b.name,
     category: b.category,
+    visual: TAB_VISUALS[b.category],
     logoUrl: b.logoUrl,
     lngLat: b.lngLat,
     status: b.status,

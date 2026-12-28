@@ -22,6 +22,7 @@ import { formatDateTime } from '@/lib/format';
 import { formatCents } from '@/lib/money';
 import { useStartThread } from '@/features/messaging';
 import { useBusinessBookings, useVendorBookingAction, type BusinessBooking } from '../hooks/useScheduling';
+import { CalendarDays as CalendarDaysIcon } from 'lucide-react';
 
 export function VendorBookings({ businessId }: { businessId: string }) {
   const router = useRouter();
@@ -53,7 +54,7 @@ export function VendorBookings({ businessId }: { businessId: string }) {
 
   if (isLoading) return <Wrap><Skeleton $h="120px" $radius={16} /></Wrap>;
   if ((bookings ?? []).length === 0) {
-    return <EmptyState icon="📅" title="No bookings" description="Confirmed appointments appear here." />;
+    return <EmptyState icon={<CalendarDaysIcon size={28} strokeWidth={1.75} />} title="No bookings" description="Confirmed appointments appear here." />;
   }
 
   return (

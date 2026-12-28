@@ -6,6 +6,7 @@ import { ErrorState } from './ErrorState';
 import { Banner } from './Banner';
 import { ToastProvider, useToast } from './ToastProvider';
 import { Button } from '@/components/primitives/Button';
+import { Map as MapIcon } from 'lucide-react';
 
 const meta: Meta = { title: 'Feedback' };
 export default meta;
@@ -27,7 +28,7 @@ export const Spinners: Story = { render: () => <Spinner /> };
 export const Empty: Story = {
   render: () => (
     <EmptyState
-      icon="🗺️"
+      icon={<MapIcon size={28} strokeWidth={1.75} />}
       title="Nothing moving near you yet"
       description="Widen your radius or check scheduled businesses."
       action={<Button size="compact">Widen radius</Button>}

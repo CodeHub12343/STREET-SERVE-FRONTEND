@@ -9,7 +9,7 @@ import type { Metadata } from 'next';
 import { BrandAcceptInvite } from '@/features/brand/BrandAcceptInvite';
 
 export const metadata: Metadata = {
-  title: 'Join a brand — StreetServe',
+  title: 'Join a brand',
 };
 
 export default function BrandAcceptPage({ params }: { params: { token: string } }) {

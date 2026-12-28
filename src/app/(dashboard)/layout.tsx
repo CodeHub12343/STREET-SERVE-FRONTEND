@@ -10,13 +10,15 @@
  */
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { Radio, Users, Receipt, ClipboardList, Store, CheckSquare, Package, Coins, CalendarClock, MessageCircle, BarChart3, Wallet, Share2, Gift, Sparkles, FileCheck, SlidersHorizontal, Hand, Wrench, Megaphone, FileSignature, Settings, LayoutDashboard, Undo2, QrCode, HeartHandshake, Mail, Zap, Briefcase, Rocket, Map as MapIcon } from 'lucide-react';
+import { Radio, Users, Receipt, ClipboardList, Store, CheckSquare, Package, Coins, CalendarClock, MessageCircle, BarChart3, Wallet, Share2, Gift, Sparkles, FileCheck, SlidersHorizontal, Hand, Wrench, Megaphone, FileSignature, Settings, LayoutDashboard, Undo2, QrCode, HeartHandshake, Mail, Zap, Briefcase, Rocket, Map as MapIcon, IceCream2, HandCoins } from 'lucide-react';
 import { DashboardShell, type NavItem } from '@/components/layout/DashboardShell';
 import { BrandContextBanner } from '@/features/brand/BrandContextBanner';
 import { OrbitNav, OrbitDockButton, OrbitDockSlot } from '@/components/navigation';
-import { RoleSwitcher } from '@/features/identity';
-import { NotificationBell } from '@/features/notifications';
-import { useBusinessModules, useVendorBusiness, useVendorDashboard, type BusinessModule } from '@/features/vendor';
+import { RoleSwitcher } from '@/features/identity/components/RoleSwitcher';
+import { NotificationBell } from '@/features/notifications/components/NotificationBell';
+import { useBusinessModules, type BusinessModule } from '@/features/vendor/hooks/useBusinessModules';
+import { useVendorBusiness } from '@/features/vendor/hooks/useVendorBusinessId';
+import { useVendorDashboard } from '@/features/vendor/hooks/useVendorData';
 import { useRequireAuth } from '@/lib/auth/guards';
 
 /** Mirrors the server's CORE_MODULES — always enabled, so safe to render before resolution. */
@@ -45,12 +47,14 @@ const NAV: (NavItem & { module: BusinessModule | null })[] = [
   { href: '/vendor/analytics', label: 'Analytics', icon: <BarChart3 size={18} />, module: 'analytics' },
   { href: '/vendor/payouts', label: 'Payouts', icon: <Wallet size={18} />, module: 'payouts' },
   { href: '/vendor/ping-budget', label: 'Ping Sharing', icon: <Share2 size={18} />, module: 'ping_sharing' },
+  { href: '/vendor/sharing-rewards', label: 'Sharing Rewards', icon: <HandCoins size={18} />, module: null },
   // Promotions is always available: it is how a business buys reach, so gating it behind a module
   // would hide the product from exactly the people being sold it.
   { href: '/vendor/ads', label: 'Promotions', icon: <Megaphone size={18} />, module: null },
   // Rent-to-own: always listed, but publishing is approval-gated per business server-side (§60.3).
   { href: '/vendor/rto', label: 'Rent to Own', icon: <FileSignature size={18} />, module: null },
   { href: '/vendor/giveaways', label: 'Giveaways', icon: <Gift size={18} />, module: 'giveaways' },
+  { href: '/vendor/ice-cream-giveaway', label: 'Ice Cream Giveaway', icon: <IceCream2 size={18} />, module: null },
   {
     href: '/vendor/pay-it-forward',
     label: 'Pay It Forward',

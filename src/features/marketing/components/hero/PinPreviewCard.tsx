@@ -6,6 +6,7 @@
  * pin (handled by the caller re-focusing via the marker button's aria-expanded flow).
  */
 import { useEffect, useRef } from 'react';
+import { Icon as Glyph } from '@/components/primitives/Icon';
 import styled from 'styled-components';
 import { StatusChip } from '@/components/primitives/StatusChip';
 import type { VendorFrame } from '../../sim/director';
@@ -54,7 +55,9 @@ export function PinPreviewCard({ vendor, x, y, onClose }: PinPreviewCardProps) {
       style={{ left: x, top: y }}
     >
       <Header>
-        <Logo aria-hidden>{vendor.emoji}</Logo>
+        <Logo aria-hidden>
+          <Glyph name={vendor.icon} size={18} />
+        </Logo>
         <HeaderText>
           <Name>{vendor.name}</Name>
           <Meta>
@@ -99,7 +102,7 @@ const Logo = styled.span`
   height: 36px;
   display: grid;
   place-items: center;
-  font-size: 18px;
+  color: ${({ theme }) => theme.color.accentPrimaryText};
   border-radius: 50%;
   background: ${({ theme }) => theme.color.surfaceRaised2};
   flex-shrink: 0;

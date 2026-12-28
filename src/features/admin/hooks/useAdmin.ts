@@ -26,7 +26,10 @@ import type { AdminBusiness } from '../types';
 export function useAdminOverview() {
   return useQuery({
     queryKey: keys.adminOverview,
-    queryFn: () => (isMapDemo ? Promise.resolve(demoAdminOverview()) : api.get<ReturnType<typeof demoAdminOverview>>(endpoints.admin.overview)),
+    queryFn: () =>
+      isMapDemo
+        ? Promise.resolve(demoAdminOverview())
+        : api.get<ReturnType<typeof demoAdminOverview>>(endpoints.admin.overview),
     staleTime: isMapDemo ? Infinity : 30_000,
   });
 }
@@ -44,10 +47,18 @@ export function useBusinessSearch(q: string) {
     queryKey: keys.adminBusinessSearch(term),
     enabled: term.length >= 2,
     queryFn: () =>
-      isMapDemo
+      // Inline env check (not `isMapDemo`) so a production build folds this branch away — see lib/demo.ts.
+      process.env.NEXT_PUBLIC_MAP_DEMO === 'true'
         ? Promise.resolve(
             [
-              { id: 'biz_taco', name: 'Taco Loco', status: 'active', isHub: false, ownerName: 'Demo Vendor', ownerEmail: null },
+              {
+                id: 'biz_taco',
+                name: 'Taco Loco',
+                status: 'active',
+                isHub: false,
+                ownerName: 'Demo Vendor',
+                ownerEmail: null,
+              },
             ].filter((b) => b.name.toLowerCase().includes(term.toLowerCase())),
           )
         : api.get<AdminBusiness[]>(endpoints.admin.businessSearch, { query: { q: term } }),
@@ -59,7 +70,10 @@ export function useBusinessSearch(q: string) {
 export function useDisputes() {
   return useQuery<DemoDispute[]>({
     queryKey: keys.adminDisputes,
-    queryFn: () => (isMapDemo ? Promise.resolve(demoDisputes()) : api.get<DemoDispute[]>(endpoints.admin.disputes)),
+    queryFn: () =>
+      isMapDemo
+        ? Promise.resolve(demoDisputes())
+        : api.get<DemoDispute[]>(endpoints.admin.disputes),
     staleTime: isMapDemo ? Infinity : 15_000,
   });
 }
@@ -70,7 +84,9 @@ export function useDispute(id: string) {
     queryKey: keys.dispute(id),
     queryFn: () => {
       const fromList = qc.getQueryData<DemoDispute[]>(keys.adminDisputes)?.find((d) => d.id === id);
-      return Promise.resolve(fromList ?? (isMapDemo ? demoDisputes().find((d) => d.id === id) : undefined));
+      return Promise.resolve(
+        fromList ?? (isMapDemo ? demoDisputes().find((d) => d.id === id) : undefined),
+      );
     },
     staleTime: Infinity,
   });
@@ -79,7 +95,8 @@ export function useDispute(id: string) {
 export function useResolveDispute(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (resolution: 'claimant' | 'respondent') => (isMapDemo ? Promise.resolve() : api.post(endpoints.disputeResolve(id), { resolution })),
+    mutationFn: (resolution: 'claimant' | 'respondent') =>
+      isMapDemo ? Promise.resolve() : api.post(endpoints.disputeResolve(id), { resolution }),
     onSuccess: () => {
       const patch = (d: DemoDispute) => (d.id === id ? { ...d, status: 'resolved' as const } : d);
       qc.setQueryData<DemoDispute[]>(keys.adminDisputes, (prev) => (prev ?? []).map(patch));
@@ -91,10 +108,7 @@ export function useResolveDispute(id: string) {
 // ---- Category review (A-03), real-data backed ----
 
 export type Archetype =
-  | 'counter_serve'
-  | 'appointment_service'
-  | 'on_demand_service'
-  | 'goods_seller';
+  'counter_serve' | 'appointment_service' | 'on_demand_service' | 'goods_seller';
 export type CategoryTab = 'food' | 'coffee' | 'services' | 'shopping' | 'more';
 
 export interface AdminCategorySuggestion {
@@ -173,7 +187,8 @@ export function useAdminCategories() {
   const qc = useQueryClient();
   const query = useQuery<AdminCategory[]>({
     queryKey: keys.adminCategories,
-    queryFn: () => (isMapDemo ? Promise.resolve([]) : api.get<AdminCategory[]>(endpoints.admin.categories)),
+    queryFn: () =>
+      isMapDemo ? Promise.resolve([]) : api.get<AdminCategory[]>(endpoints.admin.categories),
     staleTime: 60_000,
   });
 
@@ -245,7 +260,10 @@ export function useLicenseReview() {
 export function useFraudFlags() {
   return useQuery<DemoFraudFlag[]>({
     queryKey: keys.fraudFlags,
-    queryFn: () => (isMapDemo ? Promise.resolve(demoFraudFlags()) : api.get<DemoFraudFlag[]>(endpoints.admin.fraudFlags)),
+    queryFn: () =>
+      isMapDemo
+        ? Promise.resolve(demoFraudFlags())
+        : api.get<DemoFraudFlag[]>(endpoints.admin.fraudFlags),
     staleTime: isMapDemo ? Infinity : 15_000,
   });
 }
@@ -254,7 +272,10 @@ export function useFraudFlags() {
 export function useAdminUsers() {
   return useQuery<DemoAdminUser[]>({
     queryKey: keys.adminUsers,
-    queryFn: () => (isMapDemo ? Promise.resolve(demoAdminUsers()) : api.get<DemoAdminUser[]>(endpoints.admin.users)),
+    queryFn: () =>
+      isMapDemo
+        ? Promise.resolve(demoAdminUsers())
+        : api.get<DemoAdminUser[]>(endpoints.admin.users),
     staleTime: isMapDemo ? Infinity : 15_000,
   });
 }
@@ -262,9 +283,14 @@ export function useAdminUsers() {
 export function useSuspendUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id }: { id: string; suspend: boolean }) => (isMapDemo ? Promise.resolve() : api.post(endpoints.admin.suspend(id))),
+    mutationFn: ({ id }: { id: string; suspend: boolean }) =>
+      isMapDemo ? Promise.resolve() : api.post(endpoints.admin.suspend(id)),
     onMutate: ({ id, suspend }) =>
-      qc.setQueryData<DemoAdminUser[]>(keys.adminUsers, (prev) => (prev ?? []).map((u) => (u.id === id ? { ...u, status: suspend ? 'suspended' : 'active' } : u))),
+      qc.setQueryData<DemoAdminUser[]>(keys.adminUsers, (prev) =>
+        (prev ?? []).map((u) =>
+          u.id === id ? { ...u, status: suspend ? 'suspended' : 'active' } : u,
+        ),
+      ),
   });
 }
 
@@ -301,6 +327,15 @@ export interface AdminSponsor {
   termMonths: number | null;
   startsAt: string | null;
   endsAt: string | null;
+  /**
+   * What was sold, frozen at purchase (null on sponsorships that predate it). The reviewer
+   * approves against this — the fulfilment targets seed from it, not from today's rate card.
+   */
+  deliverables?: {
+    rateCardVersion: string;
+    committed: { shoutouts: number; promotionalVideos: number; postcards: number; spotlightVideos: number };
+    reportingCadence: 'final' | 'quarterly' | 'monthly';
+  } | null;
 }
 
 /**
@@ -357,6 +392,43 @@ export function useRejectSponsor() {
   return useMutation<{ id: string; refunded: boolean }, unknown, { id: string; reason: string }>({
     mutationFn: ({ id, reason }) => api.post(endpoints.admin.sponsorReject(id), { reason }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: keys.sponsors }),
+  });
+}
+
+/** A sponsorship inquiry from the public "Contact us" form. */
+export interface SponsorInquiry {
+  id: string;
+  name: string;
+  company: string | null;
+  email: string;
+  phone: string | null;
+  program: 'platform' | 'ice_cream_giveaway';
+  tier: string | null;
+  message: string;
+  status: 'new' | 'contacted' | 'closed';
+  handledAt: string | null;
+  createdAt: string;
+}
+
+/** Open inquiries (new + contacted). Closed ones drop off the queue but stay on record. */
+export function useSponsorInquiries() {
+  return useQuery<SponsorInquiry[]>({
+    queryKey: [...keys.sponsors, 'inquiries'],
+    queryFn: async () =>
+      isMapDemo
+        ? []
+        : (await api.get<SponsorInquiry[]>(endpoints.adminSponsorInquiries)).filter(
+            (i) => i.status !== 'closed',
+          ),
+    staleTime: 60_000,
+  });
+}
+
+export function useSetSponsorInquiryStatus() {
+  const qc = useQueryClient();
+  return useMutation<SponsorInquiry, unknown, { id: string; status: SponsorInquiry['status'] }>({
+    mutationFn: ({ id, status }) => api.patch(endpoints.adminSponsorInquiry(id), { status }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: [...keys.sponsors, 'inquiries'] }),
   });
 }
 

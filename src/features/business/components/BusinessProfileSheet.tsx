@@ -24,7 +24,16 @@ import { ErrorState } from '@/components/feedback/ErrorState';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { resolveActions, resolveSections } from '../businessActions';
 import { useBusinessModules } from '../hooks/useBusinessModules';
-import { useBusiness, useMenu, useQueuePreview, useReviews, useServices } from '../hooks/useBusiness';
+import {
+  useBusiness,
+  useMenu,
+  useNotifyMe,
+  useQueuePreview,
+  useReviews,
+  useServices,
+} from '../hooks/useBusiness';
+import { useAuthCompat } from '@/lib/auth/useAuthCompat';
+import { isAuthConfigured } from '@/lib/env';
 import { ActionRow } from './ActionRow';
 import { BusinessHero } from './BusinessHero';
 import { BrandTrucks } from './BrandTrucks';
@@ -66,7 +75,6 @@ export function BusinessProfileSheet({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const { show } = useToast();
   const { data: biz, isLoading, isError, refetch } = useBusiness(open ? businessId : undefined);
   const { data: modules } = useBusinessModules(open ? businessId : undefined);
   const { data: reviews = [] } = useReviews(open ? businessId : undefined);
@@ -89,9 +97,7 @@ export function BusinessProfileSheet({
   const [primary, secondary] = actions;
   const footer = biz ? (
     isAway || actions.length === 0 ? (
-      <Button fullWidth variant="secondary" onClick={() => show('We’ll alert you next time they’re nearby', 'success')}>
-        Notify Me
-      </Button>
+      <NotifyMeButton businessId={biz.id} />
     ) : (
       <FooterRow>
         {secondary ? (
@@ -334,3 +340,43 @@ const Hours = styled.p`
     margin-top: 2px;
   }
 `;
+
+/**
+ * "Notify me" for a business that is away. This used to show a success toast and do nothing — a
+ * promise the platform never kept. It now records the request (`POST /businesses/:id/notify-me`),
+ * and a signed-out visitor is sent to sign in first, because an alert needs someone to send it to.
+ */
+function NotifyMeButton({ businessId }: { businessId: string }) {
+  const router = useRouter();
+  const { show } = useToast();
+  const { isLoaded, isSignedIn } = useAuthCompat();
+  const notify = useNotifyMe(businessId);
+  const mustSignIn = isAuthConfigured && isLoaded && !isSignedIn;
+
+  if (notify.isSuccess) {
+    return (
+      <Button fullWidth variant="secondary" disabled>
+        We’ll alert you when they’re nearby
+      </Button>
+    );
+  }
+  return (
+    <Button
+      fullWidth
+      variant="secondary"
+      loading={notify.isPending}
+      onClick={() => {
+        if (mustSignIn) {
+          router.push(`/sign-in?redirect_url=${encodeURIComponent(`/business/${businessId}`)}`);
+          return;
+        }
+        notify.mutate(undefined, {
+          onSuccess: () => show('We’ll alert you next time they’re nearby', 'success'),
+          onError: () => show('Couldn’t set the alert. Try again.', 'danger'),
+        });
+      }}
+    >
+      Notify me
+    </Button>
+  );
+}

@@ -17,9 +17,11 @@ import styled from 'styled-components';
 import { Megaphone, TrendingUp } from 'lucide-react';
 import { sponsorPage } from '../content';
 import { marketingConfig } from '../marketing.config';
+import type { AnnualCatalogue } from './catalogue';
 import { SponsorCheckout } from './SponsorCheckout';
+import { SponsorInquiryForm } from './SponsorInquiryForm';
 
-export function SponsorshipsInvestors() {
+export function SponsorshipsInvestors({ catalogue }: { catalogue: AnnualCatalogue | null }) {
   return (
     <Page>
       <Header>
@@ -36,7 +38,8 @@ export function SponsorshipsInvestors() {
           <SectionTitle id="sponsorships-title">{sponsorPage.sponsor.title}</SectionTitle>
           <SectionBody>{sponsorPage.sponsor.body}</SectionBody>
         </SectionHead>
-        <SponsorCheckout />
+        <SponsorCheckout catalogue={catalogue} />
+        <SponsorInquiryForm program="platform" catalogue={catalogue} />
       </Section>
 
       <Rule />

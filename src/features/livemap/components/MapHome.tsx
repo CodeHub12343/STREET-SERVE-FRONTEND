@@ -9,11 +9,19 @@
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import styled from 'styled-components';
-import { List, X } from 'lucide-react';
+import styled, { useTheme } from 'styled-components';
+import { List, Moon, Sun, X } from 'lucide-react';
 import { MapShell } from '@/components/layout/MapShell';
-import { Map, type MapDataLayer, type MapFocus, type MapMarker } from '@/components/map/Map';
-import { MapPin, STATUS_PRIORITY } from '@/components/map/MapPin';
+import {
+  Map,
+  RailButton,
+  type MapDataLayer,
+  type MapFocus,
+  type MapMarker,
+} from '@/components/map/Map';
+import { MapPin, STATUS_PRIORITY, pinLodForZoom } from '@/components/map/MapPin';
+import { CATEGORY_HUES, FALLBACK_VISUAL } from '@/lib/map/categoryVisual';
+import { useThemeStore } from '@/stores/theme.store';
 import { HubPin, HUB_PIN_PRIORITY } from '@/components/map/HubPin';
 import { EventPin, EVENT_PIN_PRIORITY } from '@/components/map/EventPin';
 import { IconButton } from '@/components/primitives/IconButton';
@@ -35,7 +43,11 @@ const BusinessProfileSheet = dynamic(
 import type { LngLat } from '@/types';
 import { useViewportNearby } from '../hooks/useViewportNearby';
 import { useDemandTiles, useMapHubs } from '../hooks/useMapLayers';
-import { useNearbyEvents } from '@/features/ai';
+// Direct path: the ai barrel also exports the assistant and coach screens.
+import { useNearbyEvents } from '@/features/ai/hooks/useCoach';
+import { useCampaignEvents } from '@/features/campaigns/campaigns.api';
+import { useTaxiAvailability } from '@/features/transport/transport.api';
+import { env } from '@/lib/env';
 import { MapLayerControl } from './MapLayerControl';
 import type { HubPinData } from '../types';
 import { SearchBar } from './SearchBar';
@@ -55,8 +67,19 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
   const showHubs = useMapLayersStore((s) => s.hubs);
   const showDemand = useMapLayersStore((s) => s.demand);
   const showEvents = useMapLayersStore((s) => s.events);
+  // Phase 3: taxi availability is COUNTS per ~1 km cell from the server, never a taxi's position.
+  const showTaxis = useMapLayersStore((s) => s.taxis);
+  const viewBounds = useViewportStore((s) => s.bounds);
+  const viewCenter = { lng: (viewBounds.sw[0] + viewBounds.ne[0]) / 2, lat: (viewBounds.sw[1] + viewBounds.ne[1]) / 2 };
+  const { data: taxis } = useTaxiAvailability(env.defaultCity, viewCenter, showTaxis);
+  const openNowOnly = useMapLayersStore((s) => s.openNowOnly);
+  const theme = useTheme();
+  const setThemePreference = useThemeStore((s) => s.setPreference);
+  const lod = pinLodForZoom(zoom);
   // E-4: the map's fourth layer, deferred at C-4 because no event entity existed yet.
   const { data: events } = useNearbyEvents();
+  // Phase 5: Great Ice Cream Giveaway events an admin has placed on the map (with a location).
+  const { data: giveaways } = useCampaignEvents(undefined, showEvents);
   const [selectedHub, setSelectedHub] = useState<HubPinData | undefined>();
   const [selectedId, setSelectedId] = useState<string | undefined>(initialBusinessId);
   const [flyTo, setFlyTo] = useState<{ center: LngLat; zoom?: number; nonce: number }>();
@@ -67,13 +90,15 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
   // The peek is no longer a fixed height (it scales with viewport and collapses when empty), so the
   // CTA follows the reported value instead of a constant that would leave it floating.
   const [peekHeight, setPeekHeight] = useState(DISCOVERY_PEEK);
+  // A list row being hovered or focused — its pin is highlighted.
+  const [highlightId, setHighlightId] = useState<string | undefined>();
 
   /** Sheet-aware select: ease the pin into the strip left visible above the profile sheet. */
   const selectPin = (businessId: string, lngLat: LngLat) => {
     setSelectedHub(undefined);
     setSelectedId(businessId);
     const sheetHeight = Math.min(Math.round(window.innerHeight * 0.42), 420);
-    setFocus({ center: lngLat, padding: { bottom: sheetHeight }, nonce: Date.now() });
+    setFocus({ center: lngLat, padding: { bottom: sheetHeight}, nonce: Date.now() });
   };
 
   /**
@@ -84,7 +109,7 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
   const selectHub = (hub: HubPinData) => {
     setSelectedId(undefined);
     setSelectedHub(hub);
-    setFocus({ center: hub.lngLat, padding: { bottom: 260 }, nonce: Date.now() });
+    setFocus({ center: hub.lngLat, padding: { bottom: 260}, nonce: Date.now() });
   };
 
   /**
@@ -105,13 +130,13 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
   const closeSheet = () => {
     setSelectedId(undefined);
     // Release the profile-sheet padding back to whatever the Discovery Sheet needs, no re-center.
-    setFocus({ padding: { bottom: discoveryPad }, nonce: Date.now() });
+    setFocus({ padding: { bottom: discoveryPad}, nonce: Date.now() });
   };
 
   /** Discovery Sheet detent settled: keep pins clear of it (unless a profile sheet owns the camera). */
   const onDiscoveryDetent = (pad: number) => {
     setDiscoveryPad(pad);
-    if (!selectedId) setFocus({ padding: { bottom: pad }, nonce: Date.now() });
+    if (!selectedId) setFocus({ padding: { bottom: pad}, nonce: Date.now() });
   };
 
   /**
@@ -119,17 +144,24 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
    * rather than overlapping — two independent layers would let a hub badge sit exactly on top of a
    * vendor's avatar with neither aware of the other.
    */
+  const visiblePins = openNowOnly ? pins.filter((p) => p.status !== 'away') : pins;
   const businessMarkers: MapMarker[] = showBusinesses
-    ? pins.map((p) => ({
+    ? visiblePins.map((p) => ({
         id: p.sessionId,
         lngLat: p.lngLat,
-        // Live pins render above closed ones so a driving vendor is never occluded (§9.3).
-        priority: STATUS_PRIORITY[p.status],
+        // Live pins render above closed ones so a driving vendor is never occluded (§9.3); the
+        // selected pin above everything, so it is never hidden behind a neighbour.
+        priority:
+          p.businessId === selectedId || p.businessId === highlightId ? 100 : STATUS_PRIORITY[p.status],
+        tint: CATEGORY_HUES[(p.visual ?? FALLBACK_VISUAL).hue].fill,
         node: (
           <MapPin
             name={p.name}
             logoUrl={p.logoUrl}
             status={p.status}
+            visual={p.visual}
+            lod={lod}
+            selected={p.businessId === selectedId || p.businessId === highlightId}
             etaLabel={
               p.status === 'away' ? undefined : p.etaMin != null ? `${p.etaMin} min` : undefined
             }
@@ -178,8 +210,31 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
       }))
     : [];
 
+  /**
+   * Giveaway events, on the same events layer. Only scheduled or live events with a location an
+   * admin entered; an event without one is listed on the campaign page but never guessed onto the
+   * map. Tapping one opens the campaign page.
+   */
+  const giveawayMarkers: MapMarker[] = showEvents
+    ? (giveaways?.upcoming ?? [])
+        .filter((g) => g.location && (g.status === 'scheduled' || g.status === 'live'))
+        .map((g) => ({
+          id: `giveaway:${g.id}`,
+          lngLat: [g.location!.lng, g.location!.lat] as LngLat,
+          priority: EVENT_PIN_PRIORITY,
+          node: (
+            <EventPin
+              name={`Free ice cream: ${g.title}`}
+              expectedAttendance={null}
+              hoursUntil={(new Date(g.startsAt).getTime() - Date.now()) / 3_600_000}
+              onClick={() => router.push('/ice-cream-giveaway')}
+            />
+          ),
+        }))
+    : [];
+
   // All three pin layers share one array so they cluster against each other rather than overlapping.
-  const markers = [...businessMarkers, ...hubMarkers, ...eventMarkers];
+  const markers = [...businessMarkers, ...hubMarkers, ...eventMarkers, ...giveawayMarkers];
 
   /**
    * C-3: demand as a GL heatmap rather than markers. There can be hundreds of tiles, and DOM nodes
@@ -188,7 +243,7 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
    * `weight` drives intensity, so a tile carrying four queue joins burns hotter than one with a
    * single wave — the visual matches the weighting the server already applied.
    */
-  const dataLayers: MapDataLayer[] = showDemand
+  const demandLayers: MapDataLayer[] = showDemand
     ? [
         {
           id: 'demand-heat',
@@ -214,6 +269,24 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
         },
       ]
     : [];
+  const taxiLayers: MapDataLayer[] =
+    showTaxis && taxis?.open && taxis.cells.length
+      ? [
+          {
+            id: 'taxi-counts',
+            type: 'circle',
+            points: taxis.cells.map((c) => ({ lngLat: [c.lng, c.lat] as LngLat, weight: c.count })),
+            paint: {
+              'circle-radius': ['interpolate', ['linear'], ['get', 'weight'], 2, 14, 20, 30],
+              'circle-color': theme.color.statusDriving,
+              'circle-opacity': 0.35,
+              'circle-stroke-color': theme.color.statusDriving,
+              'circle-stroke-width': 2,
+            },
+          },
+        ]
+      : [];
+  const dataLayers: MapDataLayer[] = [...demandLayers, ...taxiLayers];
 
   return (
     <MapShell
@@ -261,7 +334,9 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
       overlay={
         <>
           <DiscoverySheet
-            pins={pins}
+            pins={visiblePins}
+            hiddenByOpenNow={pins.length - visiblePins.length}
+            onHighlight={setHighlightId}
             center={center}
             isLoading={isLoading}
             isError={isError}
@@ -291,6 +366,22 @@ export function MapHome({ initialBusinessId }: { initialBusinessId?: string }) {
         focus={focus}
         onMoveEnd={(v) => setViewport(v)}
         ariaLabel="Businesses and pickup hubs near you"
+        // The tab bar (78px) plus the Discovery Sheet's peek: the rail sits just above both.
+        railBottomOffset={78 + peekHeight}
+        railControls={
+          /* The map has no page header, so its theme switch lives on the rail (§4.3). */
+          <RailButton
+            type="button"
+            aria-label={`Switch to ${theme.mode === 'dark' ? 'light' : 'dark'} theme`}
+            onClick={() => setThemePreference(theme.mode === 'dark' ? 'light' : 'dark')}
+          >
+            {theme.mode === 'dark' ? (
+              <Sun size={18} strokeWidth={1.75} aria-hidden />
+            ) : (
+              <Moon size={18} strokeWidth={1.75} aria-hidden />
+            )}
+          </RailButton>
+        }
       />
     </MapShell>
   );

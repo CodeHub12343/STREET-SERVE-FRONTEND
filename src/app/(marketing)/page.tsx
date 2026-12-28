@@ -1,61 +1,62 @@
 /**
- * Landing page ('/') — public, server-rendered. LP-1: full 14-section structure with final copy,
- * semantic landmarks, and JSON-LD (Organization + FAQPage built from the same content module the
+ * Landing page ('/') — public, server-rendered. The live-map hero, then the
+ * scroll-driven 3D sections in `features/marketing/landing`, plus JSON-LD (Organization + FAQPage built from the same content module the
  * visible FAQ renders — LANDING_PAGE_ACCESSIBILITY.md §2, Checklist §9).
  */
 import type { Metadata } from 'next';
 import { faq } from '@/features/marketing/content';
 import { marketingConfig } from '@/features/marketing/marketing.config';
+import { getSponsorCatalogue } from '@/features/marketing/sponsor/catalogue.server';
+import { SITE_URL, absoluteUrl } from '@/lib/site';
+import { FaqSection, HeroSection, MetricsStrip, PartnersSection, Testimonials } from '@/features/marketing/components/sections';
 import {
-  BenefitsTabs,
-  FaqSection,
-  FeatureGrid,
-  FinalCta,
-  GiveawayCallout,
-  HeroSection,
-  HowItWorks,
-  ImpactSection,
-  MapShowcase,
-  MetricsStrip,
-  PartnersSection,
-  SponsorshipTiers,
-  Testimonials,
-  TrustSection,
-} from '@/features/marketing/components/sections';
+  Closing,
+  FeatureDeck,
+  GoodStack,
+  ReceiptSection,
+  RideFund,
+  RoleCube,
+  SponsorSteps,
+  WaveStory,
+} from '@/features/marketing/landing';
 
-const title = 'StreetServe — the live map of your city’s mobile economy';
+const title = 'StreetServes — the live map of your city’s mobile economy';
 const description =
-  `Every food truck, mobile pro, and street seller on one live map. Wave them down, skip the line with early-bird discounts, or start earning today with nothing upfront. ${
+  `Food trucks, mobile pros and street sellers on one live map. Wave one down, join a line, or sell with nothing upfront. ${
     marketingConfig.isLive
       ? `Live in ${marketingConfig.coverage}.`
-      : `Launching first in ${marketingConfig.launchCity}.`
+      : `Launching in ${marketingConfig.launchCity}.`
   }`;
 
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
+  alternates: { canonical: '/' },
   openGraph: {
     title,
     description,
     type: 'website',
-    siteName: 'StreetServe',
-    images: [{ url: marketingConfig.logoSrc, width: 1024, height: 1024, alt: 'StreetServe' }],
+    url: '/',
+    siteName: 'StreetServes',
+    // The 1200×630 card comes from ./opengraph-image.tsx, which Next.js serves as og:image and
+    // twitter:image. The square logo used to be cropped badly by every network.
   },
   twitter: {
     card: 'summary_large_image',
     title,
     description,
-    images: [marketingConfig.logoSrc],
   },
 };
 
 const organizationJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
-  name: 'StreetServe',
+  name: 'StreetServes',
+  url: SITE_URL,
   description,
   slogan: 'See good, do good.',
-  logo: marketingConfig.logoSrc,
+  // schema.org wants an absolute URL here; a relative logo is ignored by most consumers.
+  logo: absoluteUrl(marketingConfig.logoSrc),
   areaServed: marketingConfig.isLive ? marketingConfig.coverage : marketingConfig.launchCity,
 };
 
@@ -69,7 +70,17 @@ const faqJsonLd = {
   })),
 };
 
-export default function HomePage() {
+/**
+ * Re-rendered at most every five minutes (ISR): the sponsorship sections read the backend rate
+ * card on the server, so a revision reaches the landing page without a redeploy.
+ */
+export const revalidate = 300;
+
+export default async function HomePage() {
+  const [annual, giveaway] = await Promise.all([
+    getSponsorCatalogue('platform'),
+    getSponsorCatalogue('ice_cream_giveaway'),
+  ]);
   return (
     <>
       <script
@@ -82,18 +93,17 @@ export default function HomePage() {
       />
       <HeroSection />
       <MetricsStrip />
-      <HowItWorks />
-      <FeatureGrid />
-      <MapShowcase />
-      <BenefitsTabs />
-      <ImpactSection />
+      <WaveStory />
+      <FeatureDeck />
+      <RideFund />
+      <RoleCube />
+      <GoodStack giveaway={giveaway} />
+      <ReceiptSection />
       <Testimonials />
-      <TrustSection />
+      <SponsorSteps catalogue={annual} />
       <PartnersSection />
-      <SponsorshipTiers />
-      <GiveawayCallout />
       <FaqSection />
-      <FinalCta />
+      <Closing />
     </>
   );
 }

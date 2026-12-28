@@ -274,7 +274,7 @@ const Links = styled.div`
     gap: 6px;
     font-size: 14px;
     font-weight: 600;
-    color: ${({ theme }) => theme.color.accentPrimary};
+    color: ${({ theme }) => theme.color.accentPrimaryText};
   }
 `;
 const TroubleToggle = styled.button`
@@ -298,6 +298,6 @@ const Danger = styled.button`
   background: none;
   font-size: 14px;
   font-weight: 600;
-  color: ${({ theme }) => theme.color.statusDanger};
+  color: ${({ theme }) => theme.color.statusDangerText};
   cursor: pointer;
 `;

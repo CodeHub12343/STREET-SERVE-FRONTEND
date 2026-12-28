@@ -19,6 +19,7 @@ import { ErrorState } from '@/components/feedback/ErrorState';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { formatCents } from '@/lib/money';
 import { useSellerAnalytics } from '../hooks/useSellerAnalytics';
+import { TrendingUp as TrendingUpIcon } from 'lucide-react';
 
 const RANGES = [7, 30, 90];
 
@@ -73,7 +74,7 @@ export function SellerAnalytics() {
     >
       {movement.unitsTaken === 0 ? (
         <EmptyState
-          icon="📈"
+          icon={<TrendingUpIcon size={28} strokeWidth={1.75} />}
           title="No sales history yet"
           description="Take stock from a hub and start selling — your best products, best hubs and sell-through will show up here."
         />

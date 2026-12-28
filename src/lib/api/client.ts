@@ -83,6 +83,30 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   return (await requestWithMeta<T>(path, opts)).data;
 }
 
+/**
+ * A non-JSON download (CSV exports): the body as text plus the server's suggested file name.
+ * Authenticated like every other call; errors still come back as the JSON envelope.
+ */
+export async function requestText(
+  path: string,
+  opts: Pick<RequestOptions, 'query' | 'signal'> = {},
+): Promise<{ text: string; filename: string | null }> {
+  const token = await tokenGetter();
+  const res = await fetch(buildUrl(path, opts.query), {
+    method: 'GET',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    signal: opts.signal,
+    credentials: 'omit',
+  });
+  if (!res.ok) {
+    const json: unknown = await res.json().catch(() => null);
+    throw toAppApiError(res.status, json);
+  }
+  const disposition = res.headers.get('content-disposition') ?? '';
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  return { text: await res.text(), filename: match?.[1] ?? null };
+}
+
 export const api = {
   get: <T>(path: string, opts?: RequestOptions) => request<T>(path, { ...opts, method: 'GET' }),
   getWithMeta: <T>(path: string, opts?: RequestOptions) =>

@@ -7,7 +7,7 @@
  * Most screens that need this are reachable from OUTSIDE the app: a push notification opens
  * /booking/[id], a scanned QR opens a checkout, an emailed link opens /rto/[id]. In those sessions
  * `history` either is empty (back does nothing — a dead control the user taps twice) or points at
- * whatever they were browsing before (back leaves StreetServe entirely).
+ * whatever they were browsing before (back leaves StreetServes entirely).
  *
  * An explicit parent route is hierarchical rather than chronological: "up one level" is the same
  * destination however the user arrived, which is the behaviour they can actually learn. It matches

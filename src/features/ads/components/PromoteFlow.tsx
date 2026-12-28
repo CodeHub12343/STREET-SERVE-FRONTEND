@@ -370,7 +370,7 @@ const Head = styled.div`
   gap: ${({ theme }) => theme.space[3]}px;
   svg {
     flex: none;
-    color: ${({ theme }) => theme.color.accentPrimary};
+    color: ${({ theme }) => theme.color.accentPrimaryText};
     margin-top: 2px;
   }
   h1 {
@@ -411,7 +411,7 @@ const Tier = styled.button<{ $on: boolean }>`
   color: ${({ theme }) => theme.color.textPrimary};
   cursor: pointer;
   svg {
-    color: ${({ theme }) => theme.color.accentPrimary};
+    color: ${({ theme }) => theme.color.accentPrimaryText};
   }
 `;
 

@@ -6,6 +6,7 @@
  * docs/design mockups. No runtime API — this module IS the seed.
  */
 import type { LngLat } from '@/types';
+import type { IconName } from '@/components/primitives/Icon';
 
 export const LOOP_SECONDS = 90;
 
@@ -15,7 +16,7 @@ export interface SimVendorDef {
   id: string;
   name: string;
   /** Stands in for the business logo until real assets exist (docs/06 §2.5). */
-  emoji: string;
+  icon: IconName;
   category: string;
   rating: string;
   status: SimStatus;
@@ -42,7 +43,7 @@ export interface ChipCue {
 /** Floating activity card (decorative, aria-hidden) — max 2 concurrent by schedule design. */
 export interface CardCue {
   id: string;
-  icon: string;
+  icon: IconName;
   text: string;
   from: number;
   to: number;
@@ -65,7 +66,7 @@ export const vendors: SimVendorDef[] = [
   {
     id: 'tacos-el-rey',
     name: 'Tacos El Rey',
-    emoji: '🌮',
+    icon: 'truck',
     category: 'Food truck',
     rating: '4.9 (212)',
     status: 'driving',
@@ -86,7 +87,7 @@ export const vendors: SimVendorDef[] = [
   {
     id: 'shine-squad',
     name: 'Shine Squad Detailing',
-    emoji: '🚗',
+    icon: 'car',
     category: 'Mobile detailing',
     rating: '4.8 (96)',
     status: 'driving',
@@ -106,7 +107,7 @@ export const vendors: SimVendorDef[] = [
   {
     id: 'sunrise-snacks',
     name: 'Sunrise Snacks',
-    emoji: '🍧',
+    icon: 'ice-cream',
     category: 'Shaved ice',
     rating: '4.7 (58)',
     status: 'driving',
@@ -125,8 +126,8 @@ export const vendors: SimVendorDef[] = [
   },
   {
     id: 'modesto-coffee',
-    name: 'Modesto Coffee Cart',
-    emoji: '☕',
+    name: 'Corner Coffee Cart',
+    icon: 'coffee',
     category: 'Coffee',
     rating: '4.9 (301)',
     status: 'parked',
@@ -135,7 +136,7 @@ export const vendors: SimVendorDef[] = [
   {
     id: 'bloom-beauty',
     name: 'Bloom Mobile Beauty',
-    emoji: '💅',
+    icon: 'scissors',
     category: 'Mobile beauty',
     rating: '5.0 (44)',
     status: 'parked',
@@ -144,7 +145,7 @@ export const vendors: SimVendorDef[] = [
   {
     id: 'pops-kettle',
     name: "Pop's Kettle Corn",
-    emoji: '🍿',
+    icon: 'popcorn',
     category: 'Snacks',
     rating: '4.6 (73)',
     status: 'parked',
@@ -153,7 +154,7 @@ export const vendors: SimVendorDef[] = [
   {
     id: 'green-thumb',
     name: 'Green Thumb Plants',
-    emoji: '🪴',
+    icon: 'sprout',
     category: 'Plants & handmade',
     rating: '4.8 (39)',
     status: 'away',
@@ -186,30 +187,30 @@ export const customerDots: { at: LngLat; phase: number }[] = [
  */
 export const chipCues: ChipCue[] = [
   // Wave-down vignette — Tacos El Rey.
-  { vendorId: 'tacos-el-rey', from: 8, to: 11, text: '👋 Wave received', flash: true },
+  { vendorId: 'tacos-el-rey', from: 8, to: 11, text: 'Wave received', flash: true },
   { vendorId: 'tacos-el-rey', from: 11, to: 15, text: 'ETA 4 min' },
   { vendorId: 'tacos-el-rey', from: 15, to: 19, text: 'ETA 2 min' },
-  { vendorId: 'tacos-el-rey', from: 19, to: 24, text: '✓ Arrived' },
+  { vendorId: 'tacos-el-rey', from: 19, to: 24, text: 'Arrived' },
   // Queue vignette — Modesto Coffee Cart.
   { vendorId: 'modesto-coffee', from: 30, to: 34, text: 'Line forming' },
   { vendorId: 'modesto-coffee', from: 34, to: 38, text: '#1 locked · 15% off' },
   { vendorId: 'modesto-coffee', from: 38, to: 42, text: '#2 locked · 10% off' },
   { vendorId: 'modesto-coffee', from: 42, to: 46, text: '#3 locked · 5% off' },
   // Ping vignette — Bloom Mobile Beauty.
-  { vendorId: 'bloom-beauty', from: 50, to: 56, text: '📣 Ping forwarded ×3' },
+  { vendorId: 'bloom-beauty', from: 50, to: 56, text: 'Ping forwarded ×3' },
   { vendorId: 'bloom-beauty', from: 56, to: 62, text: '+$1 tip earned' },
   // Block party — Pop's Kettle Corn anchors the glow.
-  { vendorId: 'pops-kettle', from: 70, to: 86, text: '🎉 Block Party', flash: true },
+  { vendorId: 'pops-kettle', from: 70, to: 86, text: 'Block Party', flash: true },
 ];
 
 export const cardCues: CardCue[] = [
-  { id: 'card-wave', icon: '🌮', text: 'Tacos El Rey is 4 min away', from: 10, to: 14 },
-  { id: 'card-queue', icon: '💜', text: 'Maria locked 15% off — #1 in line', from: 35, to: 39 },
-  { id: 'card-ping', icon: '📣', text: 'Deshawn’s ping brought 3 friends', from: 52, to: 56 },
+  { id: 'card-wave', icon: 'truck', text: 'Tacos El Rey is 4 min away', from: 10, to: 14 },
+  { id: 'card-queue', icon: 'tag', text: 'Maria locked 15% off — #1 in line', from: 35, to: 39 },
+  { id: 'card-ping', icon: 'megaphone', text: 'Deshawn’s ping brought 3 friends', from: 52, to: 56 },
   {
     id: 'card-party',
-    icon: '🎉',
-    text: 'Block Party — 3 vendors at Graceada Park',
+    icon: 'party-popper',
+    text: 'Block Party — 3 vendors at the park',
     from: 72,
     to: 76,
   },

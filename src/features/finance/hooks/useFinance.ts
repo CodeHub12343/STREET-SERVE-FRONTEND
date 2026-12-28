@@ -51,7 +51,7 @@ const DEMO_FUNDS: FundsAvailability = {
       amountCents: 8_200,
       blocked: true,
       reason:
-        'The customer paid you in cash, so this money never came through StreetServe — we can’t pay out what we never collected.',
+        'The customer paid you in cash, so this money never came through StreetServes — we can’t pay out what we never collected.',
       remedy: 'Take card payments in-app and your share is paid out automatically.',
     },
   ],

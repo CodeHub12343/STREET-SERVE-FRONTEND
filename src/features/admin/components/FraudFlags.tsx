@@ -13,6 +13,7 @@ import { useToast } from '@/components/feedback/ToastProvider';
 import { formatRelativeMinutes } from '@/lib/format';
 import { useFraudFlags } from '../hooks/useAdmin';
 import type { DemoFraudFlag } from '@/lib/demo';
+import { Flag as FlagIcon } from 'lucide-react';
 
 const ICON: Record<DemoFraudFlag['kind'], React.ReactNode> = {
   'device-duplicate': <Fingerprint size={16} />,
@@ -25,7 +26,7 @@ export function FraudFlags() {
   const { data: flags, isLoading } = useFraudFlags();
 
   if (isLoading) return <Wrap><Skeleton $h="96px" $radius={16} /></Wrap>;
-  if (!flags || flags.length === 0) return <EmptyState icon="🚩" title="No fraud flags" description="Anomalies from the ping/oversell/spot-me detectors surface here." />;
+  if (!flags || flags.length === 0) return <EmptyState icon={<FlagIcon size={28} strokeWidth={1.75} />} title="No fraud flags" description="Anomalies from the ping/oversell/spot-me detectors surface here." />;
 
   return (
     <Wrap>

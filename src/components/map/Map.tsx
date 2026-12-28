@@ -16,6 +16,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import styled, { useTheme } from 'styled-components';
+import { Minus, Plus } from 'lucide-react';
 import type { Map as MapboxMap, Marker as MapboxMarker } from 'mapbox-gl';
 import { env, isMapConfigured } from '@/lib/env';
 import { DEFAULT_CENTER, DEFAULT_ZOOM, getMapStyle } from '@/lib/map/mapbox';
@@ -30,6 +31,7 @@ import {
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ClusterPin } from './ClusterPin';
 import type { LngLat } from '@/types';
+import { Map as MapIcon } from 'lucide-react';
 
 export interface MapMarker {
   id: string;
@@ -41,6 +43,11 @@ export interface MapMarker {
    * z-index; omit for the default 0.
    */
   priority?: number;
+  /**
+   * The marker's identity colour (a business's category hue). A cluster draws its members' tints
+   * as proportional arcs, so "5 here" also says "mostly food" (master spec §5.2). Omit for none.
+   */
+  tint?: string;
 }
 
 export interface MapViewport {
@@ -101,6 +108,13 @@ export interface MapProps {
   onMoveEnd?: (viewport: MapViewport) => void;
   onLoad?: () => void;
   ariaLabel?: string;
+  /**
+   * Extra buttons for the control rail (master spec §5.2: one glass rail — zoom, locate, pitch,
+   * layers). The map owns zoom and pitch; the screen supplies what only it knows (locate, layers).
+   */
+  railControls?: ReactNode;
+  /** Distance from the bottom edge the rail must clear (e.g. a bottom sheet's peek), in px. */
+  railBottomOffset?: number;
 }
 
 interface MarkerEntry {
@@ -114,6 +128,8 @@ interface ClusterGroup {
   id: string;
   lngLat: LngLat;
   count: number;
+  /** Member tints, most common first — the cluster's category mix ring. */
+  mix: { color: string; count: number }[];
 }
 
 const GLIDE_EPSILON = 1e-7;
@@ -122,7 +138,7 @@ const CLUSTER_RADIUS_PX = 56;
 
 /** Greedy screen-space grouping — O(n²) is fine at viewport pin counts (tens, not thousands). */
 function groupByScreenDistance(
-  items: { id: string; lngLat: LngLat; x: number; y: number }[],
+  items: { id: string; lngLat: LngLat; x: number; y: number; tint?: string }[],
 ): { clusters: ClusterGroup[]; clustered: string[] } {
   const assigned = new Set<string>();
   const clusters: ClusterGroup[] = [];
@@ -139,10 +155,15 @@ function groupByScreenDistance(
     });
     const lng = members.reduce((s, m) => s + m.lngLat[0], 0) / members.length;
     const lat = members.reduce((s, m) => s + m.lngLat[1], 0) / members.length;
+    const tally: Record<string, number> = {};
+    for (const m of members) if (m.tint) tally[m.tint] = (tally[m.tint] ?? 0) + 1;
     clusters.push({
       id: members.map((m) => m.id).sort().join('+'),
       lngLat: [lng, lat],
       count: members.length,
+      mix: Object.entries(tally)
+        .map(([color, count]) => ({ color, count }))
+        .sort((a, b) => b.count - a.count),
     });
   }
   return { clusters, clustered };
@@ -159,6 +180,8 @@ export function Map({
   onMoveEnd,
   onLoad,
   ariaLabel = 'Map',
+  railControls,
+  railBottomOffset = 0,
 }: MapProps) {
   const theme = useTheme();
   const capability = useMapCapability();
@@ -193,12 +216,14 @@ export function Map({
     if (!map) return;
     const items = markersDataRef.current.map((m) => {
       const p = map.project(m.lngLat);
-      return { id: m.id, lngLat: m.lngLat, x: p.x, y: p.y };
+      return { id: m.id, lngLat: m.lngLat, x: p.x, y: p.y, tint: m.tint };
     });
     const next = groupByScreenDistance(items);
     setClusterInfo((prev) => {
       const sig = (v: typeof next) =>
-        v.clusters.map((c) => `${c.id}:${c.count}`).join('|');
+        v.clusters
+          .map((c) => `${c.id}:${c.count}:${c.mix.map((x) => `${x.color}${x.count}`).join(',')}`)
+          .join('|');
       return sig(prev) === sig(next) ? prev : next;
     });
   };
@@ -532,7 +557,7 @@ export function Map({
     return (
       <Placeholder role="img" aria-label={`${ariaLabel} (map token not configured)`}>
         <EmptyState
-          icon="🗺️"
+          icon={<MapIcon size={28} strokeWidth={1.75} />}
           title="Map preview"
           description="Set NEXT_PUBLIC_MAPBOX_TOKEN to render the live basemap. The pin layer + realtime wiring work regardless."
         />
@@ -549,16 +574,40 @@ export function Map({
         aria-label={ariaLabel}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
       />
-      {cinematic && ready && (
-        <PitchToggle
-          type="button"
-          aria-pressed={pitched}
-          aria-label={pitched ? 'Switch to 2D map' : 'Switch to 3D map'}
-          onClick={togglePitch}
+      {ready ? (
+        <Rail
+          role="toolbar"
+          aria-label="Map controls"
+          aria-orientation="vertical"
+          style={{ bottom: `calc(${railBottomOffset + 16}px + env(safe-area-inset-bottom, 0px))` }}
         >
-          {pitched ? '2D' : '3D'}
-        </PitchToggle>
-      )}
+          <RailButton
+            type="button"
+            aria-label="Zoom in"
+            onClick={() => mapRef.current?.zoomIn({ duration: reducedRef.current ? 0 : 250 })}
+          >
+            <Plus size={18} strokeWidth={2} aria-hidden />
+          </RailButton>
+          <RailButton
+            type="button"
+            aria-label="Zoom out"
+            onClick={() => mapRef.current?.zoomOut({ duration: reducedRef.current ? 0 : 250 })}
+          >
+            <Minus size={18} strokeWidth={2} aria-hidden />
+          </RailButton>
+          {cinematic ? (
+            <RailButton
+              type="button"
+              aria-pressed={pitched}
+              aria-label={pitched ? 'Switch to 2D map' : 'Switch to 3D map'}
+              onClick={togglePitch}
+            >
+              <RailText>{pitched ? '2D' : '3D'}</RailText>
+            </RailButton>
+          ) : null}
+          {railControls}
+        </Rail>
+      ) : null}
       {markers.map((m) => {
         const entry = markerRef.current[m.id];
         return entry ? createPortal(m.node, entry.el) : null;
@@ -567,7 +616,7 @@ export function Map({
         const entry = clusterMarkerRef.current[c.id];
         return entry
           ? createPortal(
-              <ClusterPin count={c.count} onClick={() => expandCluster(c)} />,
+              <ClusterPin count={c.count} mix={c.mix} onClick={() => expandCluster(c)} />,
               entry.el,
             )
           : null;
@@ -582,21 +631,62 @@ const Container = styled.div`
   }
 `;
 
-const PitchToggle = styled.button`
+/**
+ * The control rail (master spec §5.2): one glass column at the bottom right, above the sheet, so
+ * every map-level control is in one predictable place with a 44px target.
+ */
+const Rail = styled.div`
   position: absolute;
   right: 12px;
-  bottom: calc(78px + env(safe-area-inset-bottom, 0px) + ${({ theme }) => theme.space[3]}px);
   z-index: 10;
+  display: grid;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid ${({ theme }) => theme.color.line2};
+  background: color-mix(in srgb, ${({ theme }) => theme.color.surfaceRaised} 82%, transparent);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: ${({ theme }) => theme.color.shadow};
+  transition: bottom ${({ theme }) => theme.motion.standard}ms ${({ theme }) => theme.motion.easeOut};
+
+  & > * + * {
+    border-top: 1px solid ${({ theme }) => theme.color.line};
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: ${({ theme }) => theme.color.surfaceRaised};
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+/** Exported so a screen's own rail buttons (locate, layers) match the map's exactly. */
+export const RailButton = styled.button`
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  border: 1px solid ${({ theme }) => theme.color.line2};
-  background: ${({ theme }) => theme.color.surfaceRaised};
+  padding: 0;
+  border: none;
+  background: transparent;
   color: ${({ theme }) => theme.color.textPrimary};
+  cursor: pointer;
+
+  &:hover {
+    background: ${({ theme }) => theme.color.surfaceRaised2};
+  }
+  &[aria-pressed='true'] {
+    color: ${({ theme }) => theme.color.accentPrimaryText};
+  }
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.color.accentSecondary};
+    outline-offset: -2px;
+  }
+`;
+
+const RailText = styled.span`
   font-size: 13px;
   font-weight: 800;
-  cursor: pointer;
-  box-shadow: ${({ theme }) => theme.color.shadow};
 `;
 
 const Placeholder = styled.div`

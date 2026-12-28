@@ -54,7 +54,7 @@ export default function VendorWelcome() {
             <strong>{operatorMembership.brandName}</strong>.
           </HeroSub>
         ) : (
-          <HeroSub>You&apos;ve joined a brand on StreetServe.</HeroSub>
+          <HeroSub>You&apos;ve joined a brand on StreetServes.</HeroSub>
         )}
       </Hero>
 

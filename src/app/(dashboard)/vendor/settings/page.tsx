@@ -1,6 +1,7 @@
 'use client';
 
-import { VendorBusinessGate, VendorSettings } from '@/features/vendor';
+import { VendorBusinessGate } from '@/features/vendor/components/VendorBusinessGate';
+import { VendorSettings } from '@/features/vendor/components/VendorSettings';
 import { useRequireRole } from '@/lib/auth/guards';
 
 export default function VendorSettingsPage() {

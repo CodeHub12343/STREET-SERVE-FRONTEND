@@ -1,6 +1,7 @@
 'use client';
 
-import { ModulesManager, VendorBusinessGate } from '@/features/vendor';
+import { ModulesManager } from '@/features/vendor/components/ModulesManager';
+import { VendorBusinessGate } from '@/features/vendor/components/VendorBusinessGate';
 import { useRequireRole } from '@/lib/auth/guards';
 
 export default function VendorModulesPage() {

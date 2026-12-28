@@ -1,6 +1,6 @@
 'use client';
 
-import { VendorBusinessGate } from '@/features/vendor';
+import { VendorBusinessGate } from '@/features/vendor/components/VendorBusinessGate';
 import { PlansScreen } from '@/features/subscriptions';
 import { useRequireRole } from '@/lib/auth/guards';
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { EmployerJobs } from '@/features/jobs';
-import { VendorBusinessGate } from '@/features/vendor';
+import { VendorBusinessGate } from '@/features/vendor/components/VendorBusinessGate';
 import { useRequireAnyRole } from '@/lib/auth/guards';
 
 export default function VendorJobsPage() {

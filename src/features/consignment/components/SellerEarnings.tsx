@@ -17,6 +17,7 @@ import { FundsAvailability } from '@/features/finance';
 import { ResidentWallet } from '@/features/shelter';
 import { useSellerEarnings } from '../hooks/useConsignment';
 import { FeeCalculator } from './FeeCalculator';
+import { Wallet as WalletIcon } from 'lucide-react';
 
 const dayLabel = (iso: string) =>
   new Date(iso.length <= 10 ? `${iso}T00:00:00Z` : iso).toLocaleDateString(undefined, {
@@ -58,7 +59,7 @@ export function SellerEarnings() {
       <ResidentWallet />
       <FundsAvailability />
         <EmptyState
-          icon="💸"
+          icon={<WalletIcon size={28} strokeWidth={1.75} />}
           title="No earnings yet"
           description="Once you check out inventory and log sales, your payouts and daily totals show up here."
         />

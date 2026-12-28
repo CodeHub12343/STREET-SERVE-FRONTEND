@@ -555,7 +555,7 @@ const MoreDisc = styled.span`
   place-items: center;
   background: ${({ theme }) => theme.color.surfaceRaised2};
   border: 1px dashed ${({ theme }) => theme.color.accentPrimary};
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
   box-shadow: ${({ theme }) => theme.color.shadow};
 `;
 

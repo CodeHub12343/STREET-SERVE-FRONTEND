@@ -13,11 +13,16 @@
  *
  * Everything leads to `/sponsor#sponsorships` where the real self-serve rate card and checkout
  * already exist — the landing section is persuasion, not a second checkout.
+ *
+ * The tiers come from the backend rate card, fetched on the server by the page (see
+ * `sponsor/catalogue.server.ts`). When it cannot be loaded the section says so and points to the
+ * inquiry form rather than printing a remembered price list.
  */
 import Link from 'next/link';
 import styled, { css } from 'styled-components';
 import { Megaphone, Video, Mail, Check } from 'lucide-react';
 import { sponsorshipTiers } from '../../content';
+import { shortPrice, type AnnualCatalogue } from '../../sponsor/catalogue';
 import { Reveal } from '../../motion/Reveal';
 import { SectionShell } from '../SectionShell';
 
@@ -28,10 +33,11 @@ const compact = (n: number) =>
       ? `${(n / 1_000).toFixed(n % 1_000 === 0 ? 0 : 1)}K`
       : String(n);
 
-const price = (n: number) =>
-  n >= 1_000_000 ? `$${n / 1_000_000}M` : `$${(n / 1_000).toLocaleString()}K`;
+export interface SponsorshipTiersProps {
+  catalogue: AnnualCatalogue | null;
+}
 
-export function SponsorshipTiers() {
+export function SponsorshipTiers({ catalogue }: SponsorshipTiersProps) {
   return (
     <SectionShell
       id="sponsorships"
@@ -41,8 +47,9 @@ export function SponsorshipTiers() {
       align="center"
     >
       <Reveal>
+        {catalogue ? (
         <Grid>
-          {sponsorshipTiers.tiers.map((t) => {
+          {catalogue.tiers.map((t) => {
             const featured = t.slug === sponsorshipTiers.featuredSlug;
             return (
               <Card key={t.slug} $featured={featured}>
@@ -51,7 +58,7 @@ export function SponsorshipTiers() {
                   <Kicker>{t.kicker}</Kicker>
                   <Name>{t.name}</Name>
                   <Price className="tnum">
-                    {price(t.priceAnnual)}
+                    {shortPrice(t.priceCents)}
                     <small>/year</small>
                   </Price>
                   <Summary>{t.summary}</Summary>
@@ -90,13 +97,26 @@ export function SponsorshipTiers() {
                   ))}
                 </Perks>
 
-                <CardCta href={sponsorshipTiers.cta.href} $featured={featured}>
-                  Choose {t.name} →
-                </CardCta>
+                {!t.selfServe ? (
+                  <CardCta href={`/sponsor?tier=${t.slug}#inquiry`} $featured={featured}>
+                    Contact us about {t.name} →
+                  </CardCta>
+                ) : (
+                  <CardCta href={sponsorshipTiers.cta.href} $featured={featured}>
+                    Choose {t.name} →
+                  </CardCta>
+                )}
               </Card>
             );
           })}
         </Grid>
+        ) : (
+          <Unavailable role="status">
+            Our package details couldn’t be loaded just now. Refresh in a moment, or{' '}
+            <Link href="/sponsor#inquiry">send us an inquiry</Link> and we’ll reply with the current
+            rate card.
+          </Unavailable>
+        )}
 
         <Pillars aria-label="Every sponsor also receives">
           {sponsorshipTiers.pillars.map((p) => (
@@ -117,6 +137,22 @@ export function SponsorshipTiers() {
 }
 
 /* ─── Layout ─────────────────────────────────────────────────────────────── */
+
+const Unavailable = styled.p`
+  margin: 0 auto;
+  max-width: 560px;
+  padding: ${({ theme }) => theme.space[5]}px;
+  border-radius: ${({ theme }) => theme.radius.card}px;
+  border: 1px dashed ${({ theme }) => theme.color.line2};
+  color: ${({ theme }) => theme.color.textSecondary};
+  text-align: center;
+  line-height: 1.6;
+
+  a {
+    color: ${({ theme }) => theme.color.accentPrimaryText};
+    font-weight: 600;
+  }
+`;
 
 const Grid = styled.div`
   display: grid;
@@ -260,7 +296,7 @@ const Stat = styled.div`
 `;
 
 const StatIcon = styled.div`
-  color: ${({ theme }) => theme.color.accentPrimary};
+  color: ${({ theme }) => theme.color.accentPrimaryText};
 `;
 
 const StatValue = styled.p`

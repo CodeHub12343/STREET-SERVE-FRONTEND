@@ -13,13 +13,14 @@ import { Skeleton } from '@/components/feedback/Skeleton';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { formatCents } from '@/lib/money';
 import { useHubSettlements } from '../hooks/useHub';
+import { Receipt as ReceiptIcon } from 'lucide-react';
 
 export function HubSettlements({ hubId }: { hubId: string }) {
   const { data: rows, isLoading } = useHubSettlements(hubId);
 
   if (isLoading) return <Wrap><Skeleton $h="160px" $radius={16} /></Wrap>;
   if (!rows || rows.length === 0) {
-    return <EmptyState icon="🧾" title="No settlements yet" description="Reconciliations appear here as sellers sell and return." />;
+    return <EmptyState icon={<ReceiptIcon size={28} strokeWidth={1.75} />} title="No settlements yet" description="Reconciliations appear here as sellers sell and return." />;
   }
 
   const status = (r: (typeof rows)[number]) =>

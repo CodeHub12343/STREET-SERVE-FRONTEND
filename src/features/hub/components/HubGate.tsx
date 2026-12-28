@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { Button } from '@/components/primitives/Button';
 import { useMyHub } from '../hooks/useHub';
+import { Store as StoreIcon } from 'lucide-react';
 
 export function HubGate({ children }: { children: (hubId: string) => ReactNode }) {
   const router = useRouter();
@@ -54,7 +55,7 @@ export function HubGate({ children }: { children: (hubId: string) => ReactNode }
     return (
       <TabPage title="Consignment Hub">
         <EmptyState
-          icon="🏪"
+          icon={<StoreIcon size={28} strokeWidth={1.75} />}
           title="Register your hub to get started"
           description="Turn your storefront into a consignment hub — stock street sellers and settle automatically."
           action={<Button onClick={() => router.push('/hub/register')}>Register your hub</Button>}

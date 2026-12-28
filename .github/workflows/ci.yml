@@ -51,6 +51,10 @@ jobs:
       - name: Bundle budgets
         run: npm run budgets
 
+      # Phase 1: sample businesses must never ship to real users. Proves the fixtures were folded out.
+      - name: No demo fixtures in production bundle
+        run: npm run check:no-demo
+
       - name: PWA manifest + service worker check
         run: npm run check:pwa
 
